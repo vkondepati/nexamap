@@ -33,3 +33,7 @@ Thumbs.db
 .env.*
 electron-app/.env
 electron-app/.env.*
+!.env.example
+
+# Runtime data (user accounts created by the local auth server)
+server-api/data/

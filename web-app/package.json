@@ -9,8 +9,5 @@
   },
   "devDependencies": {
     "vite": "^7.1.0"
-  },
-  "dependencies": {
-    "gis-map-viewer-workspace": "file:.."
   }
 }

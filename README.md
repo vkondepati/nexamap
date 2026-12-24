@@ -72,7 +72,7 @@ Notes:
 - The web app uses the shared NexaMap renderer with a web platform adapter.
 - `npm run api` is required for the map assistant and authentication routes.
 - Local project save/open in the web app uses browser downloads/uploads rather than native desktop file dialogs.
-- For Google or LinkedIn sign-in, configure the variables in [server-api/.env.example](server-api/.env.example) before starting the API server.
+- For Google or LinkedIn sign-in or the map assistant, set the environment variables listed in [server-api/.env.example](server-api/.env.example) before starting the API server (the server does not read `.env` files yet).
 
 ### Platform Summary
 

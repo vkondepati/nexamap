@@ -22,6 +22,7 @@ test('serializeProjectLayer preserves GeoJSON layer fields', () => {
   assert.equal(serialized.sourceType, 'geojson');
   assert.equal(serialized.sourcePath, 'roads.geojson');
   assert.deepEqual(serialized.geojson, { type: 'FeatureCollection', features: [] });
+  assert.equal(serialized.crs, 'EPSG:4326');
   assert.equal(serialized.serviceMetadata, null);
 });
 
@@ -46,6 +47,7 @@ test('serializeProjectLayer preserves ArcGIS REST metadata', () => {
   assert.equal(serialized.visible, false);
   assert.deepEqual(serialized.serviceMetadata, { id: 2, name: 'Wildfire Response Polygons' });
   assert.equal(serialized.geojson, null);
+  assert.equal(serialized.crs, null);
 });
 
 test('serializeProjectLayer merges default label options when labels exist', () => {

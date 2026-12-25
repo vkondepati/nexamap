@@ -19,6 +19,8 @@
       sourceType: layerEntry.sourceType || 'geojson',
       serviceMetadata: layerEntry.sourceType === 'arcgis-rest' ? (layerEntry.serviceMetadata || null) : null,
       geojson: layerEntry.geojson || null,
+      // Coordinate system of `geojson`; projects without it predate EPSG:4326 storage.
+      crs: layerEntry.geojson ? 'EPSG:4326' : null,
       symbology: layerSym[layerEntry.id] || getDefaultSymbology(layerEntry.geometryType || 'Point'),
       labels: layerLabels[layerEntry.id]
         ? {

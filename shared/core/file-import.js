@@ -131,7 +131,7 @@
       if (featureMatch) {
         return {
           normalizedUrl,
-          serviceUrl: normalizedUrl.replace(/\/FeatureServer\/\d+$/i, '/MapServer'),
+          serviceUrl: normalizedUrl.replace(/\/\d+$/, ''),
           layerId: Number(featureMatch[1]),
           sourceKind: 'FeatureServer',
         };
@@ -216,27 +216,32 @@
       };
     }
 
-    function createArcGISInteractionLayer(layerRef) {
+    // With `sym`, the features are drawn with that symbology (FeatureServer
+    // layers). Without it, they are invisible click targets on top of a
+    // MapServer image layer.
+    function createArcGISInteractionLayer(layerRef, sym = null) {
       if (!layerRef || !layerRef.normalizedUrl || typeof L.esri.featureLayer !== 'function') return null;
+      const pathStyle = sym
+        ? {
+            color: sym.color,
+            weight: sym.weight,
+            opacity: sym.opacity,
+            fillColor: sym.fillColor || sym.color,
+            fillOpacity: sym.fillOpacity,
+          }
+        : {
+            color: '#000000',
+            weight: 1,
+            opacity: 0,
+            fillColor: '#000000',
+            fillOpacity: 0,
+          };
       const interactionLayer = L.esri.featureLayer({
         url: layerRef.normalizedUrl,
         simplifyFactor: 0.35,
         precision: 6,
-        style: () => ({
-          color: '#000000',
-          weight: 1,
-          opacity: 0,
-          fillColor: '#000000',
-          fillOpacity: 0,
-        }),
-        pointToLayer: (_feature, latlng) => L.circleMarker(latlng, {
-          radius: 8,
-          color: '#000000',
-          weight: 1,
-          opacity: 0,
-          fillColor: '#000000',
-          fillOpacity: 0,
-        }),
+        style: () => pathStyle,
+        pointToLayer: (_feature, latlng) => L.circleMarker(latlng, Object.assign({ radius: sym && sym.radius ? sym.radius : 8 }, pathStyle)),
       });
       interactionLayer.bindPopup((layer) => {
         const props = layer && layer.feature && layer.feature.properties ? layer.feature.properties : {};
@@ -269,7 +274,11 @@
       }
       let serviceLayer = null;
       let interactionLayer = null;
-      if (layerRef.layerId != null && typeof L.esri.dynamicMapLayer === 'function') {
+      if (layerRef.sourceKind === 'FeatureServer' && typeof L.esri.featureLayer === 'function') {
+        // Hosted feature services (e.g. ArcGIS Online) often have no MapServer,
+        // so draw the features client-side.
+        serviceLayer = createArcGISInteractionLayer(layerRef, layerSym[id] || getDefaultSymbology(geometryType));
+      } else if (layerRef.layerId != null && typeof L.esri.dynamicMapLayer === 'function') {
         serviceLayer = L.esri.dynamicMapLayer({
           url: layerRef.serviceUrl,
           layers: [layerRef.layerId],

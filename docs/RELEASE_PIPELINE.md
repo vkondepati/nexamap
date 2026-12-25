@@ -17,7 +17,7 @@ The project uses GitHub Actions workflow:
    - macOS (`macos-latest`)
    - Linux (`ubuntu-latest`)
 3. Uploads platform artifacts from `electron-app/dist/`.
-4. On tag builds, publishes a GitHub Release and attaches artifacts. Tags with a suffix (for example `v0.9.0-beta.1`) are marked as pre-releases.
+4. On tag builds, publishes a GitHub Release with the installers attached. The release notes are the tag's section of `CHANGELOG.md` (extracted by `scripts/changelog-section.js`); the release fails if that section is missing. Tags with a suffix (for example `v0.9.0-beta.1`) are marked as pre-releases.
 
 ## Artifact Types
 

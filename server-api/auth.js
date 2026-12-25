@@ -57,6 +57,8 @@ function verifyPassword(password, storedHash) {
   return crypto.timingSafeEqual(actualBuffer, expectedBuffer);
 }
 
+const DUMMY_PASSWORD_HASH = createPasswordHash(crypto.randomBytes(16).toString('hex'));
+
 function generateId(prefix) {
   return `${prefix}_${crypto.randomBytes(12).toString('hex')}`;
 }
@@ -132,6 +134,8 @@ function authenticateLocalUser(store, identifier, password) {
       || normalizeUsername(entry.username) === normalizedUsernameIdentifier
   ));
   if (!user || user.authProvider !== 'local') {
+    // Hash anyway so response time does not reveal whether the account exists.
+    verifyPassword(password, DUMMY_PASSWORD_HASH);
     throw new Error('Invalid email or password.');
   }
   if (!verifyPassword(password, user.passwordHash)) {
@@ -141,10 +145,23 @@ function authenticateLocalUser(store, identifier, password) {
   return user;
 }
 
+function generateUniqueUsername(store, base) {
+  const stem = normalizeUsername(base).replace(/[^a-z0-9._-]/g, '').slice(0, 24) || 'user';
+  const taken = new Set((store.users || []).map((entry) => normalizeUsername(entry.username)));
+  let candidate = stem.length >= 3 ? stem : `${stem}-user`;
+  let suffix = 2;
+  while (taken.has(candidate)) {
+    candidate = `${stem}-${suffix}`;
+    suffix += 1;
+  }
+  return candidate;
+}
+
 function upsertOAuthUser(store, payload) {
   const provider = String(payload && payload.provider || '').trim().toLowerCase();
   const providerUserId = String(payload && payload.providerUserId || '').trim();
-  const email = normalizeEmail(payload && payload.email);
+  // Only trust an email address the provider says it has verified.
+  const email = payload && payload.emailVerified === true ? normalizeEmail(payload.email) : '';
   const name = normalizeName(payload && payload.name) || email || providerUserId;
   if (!provider || !providerUserId) {
     throw new Error('OAuth user identity is incomplete.');
@@ -155,8 +172,12 @@ function upsertOAuthUser(store, payload) {
       && String(entry.providerUserId || '') === providerUserId
   ));
 
-  if (!user && email) {
-    user = (store.users || []).find((entry) => normalizeEmail(entry.email) === email);
+  // Never attach an OAuth identity to an existing account by email: that would
+  // let anyone who controls a matching provider account take it over.
+  if (!user && email && (store.users || []).some((entry) => normalizeEmail(entry.email) === email)) {
+    const err = new Error('An account with this email already exists. Sign in with the method you used to create it.');
+    err.code = 'account_exists';
+    throw err;
   }
 
   const now = new Date().toISOString();
@@ -164,7 +185,7 @@ function upsertOAuthUser(store, payload) {
     user = {
       id: generateId('usr'),
       name,
-      username: email ? email.split('@')[0].slice(0, 30).toLowerCase() : null,
+      username: email ? generateUniqueUsername(store, email.split('@')[0]) : null,
       email,
       passwordHash: null,
       authProvider: provider,
@@ -178,9 +199,9 @@ function upsertOAuthUser(store, payload) {
   }
 
   user.name = name || user.name;
-  user.email = email || user.email;
-  user.authProvider = provider;
-  user.providerUserId = providerUserId;
+  if (email && !(store.users || []).some((entry) => entry !== user && normalizeEmail(entry.email) === email)) {
+    user.email = email;
+  }
   user.avatarUrl = payload && payload.avatarUrl ? String(payload.avatarUrl) : user.avatarUrl || null;
   user.lastLoginAt = now;
   return user;

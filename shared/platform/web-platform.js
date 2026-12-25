@@ -139,6 +139,7 @@
 
   async function askMapAssistant(payload) {
     const response = await fetch(`${getApiBaseUrl()}/map-assistant`, {
+      credentials: 'include',
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload || {}),

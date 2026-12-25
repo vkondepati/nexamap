@@ -10,6 +10,7 @@ Thank you for your interest in contributing to NexaMap — an open-source GIS vi
 - Propose features: use Issues → Feature request
 - Submit code: Fork → branch → Pull Request
 - Community: GitHub Discussions
+- Maintainers cutting a release: [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)
 
 ---
 

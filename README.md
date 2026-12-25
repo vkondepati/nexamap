@@ -89,6 +89,7 @@ npm test
 | [SUPPORTED_FORMATS.md](docs/SUPPORTED_FORMATS.md) | Data formats and coordinate systems |
 | [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deploying the web app and API |
 | [RELEASE_PIPELINE.md](docs/RELEASE_PIPELINE.md) | How releases are built |
+| [RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) | Testing a release candidate before tagging |
 | [ROADMAP.md](docs/ROADMAP.md) | What is planned |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute |
 
@@ -100,6 +101,7 @@ web-app/        Web app page and build script
 shared/         Map code shared by the desktop and web apps
 server-api/     Node.js API for the web app (accounts, map assistant)
 tests/          Unit tests (node --test)
+samples/        Small GeoJSON and shapefile samples for trying the app
 ```
 
 ## Contributing

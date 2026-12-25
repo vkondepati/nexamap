@@ -28,15 +28,16 @@ The project uses GitHub Actions workflow:
 ## How To Create A Release
 
 1. Set the same version in `package.json`, `electron-app/package.json` and `web-app/package.json`, add it to `CHANGELOG.md`, and merge to `main`.
-2. Create and push a matching version tag:
+2. Run the workflow manually and test the artifacts with the [release checklist](RELEASE_CHECKLIST.md).
+3. Create and push a matching version tag:
 
 ```bash
 git tag v0.9.0-beta.1
 git push origin v0.9.0-beta.1
 ```
 
-3. Wait for `Release Build` workflow to finish.
-4. Open GitHub Releases and verify attached assets.
+4. Wait for `Release Build` workflow to finish.
+5. Open GitHub Releases and verify attached assets.
 
 ## Notes
 

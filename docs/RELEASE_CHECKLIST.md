@@ -53,7 +53,7 @@ a box empty and add a note if a check could not be run.
   git push origin v0.9.0-beta.1
   ```
 
-- [ ] When **Release Build** finishes, open the release page. Check that it is marked as a pre-release when the version has a suffix, and that every platform's assets are attached. The workflow fills the notes from merged pull requests; edit the release and replace them with the version's `CHANGELOG.md` section.
+- [ ] When **Release Build** finishes, open the release page. Check that it is marked as a pre-release when the version has a suffix, that every platform's installers are attached, and that the notes are the version's `CHANGELOG.md` section.
 - [ ] Download one asset from the published release and start it once.
 
 ## 5. After publishing

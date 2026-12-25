@@ -75,8 +75,6 @@ jobs:
             electron-app/dist/*.zip
             electron-app/dist/*.AppImage
             electron-app/dist/*.deb
-            electron-app/dist/*.yml
-            electron-app/dist/*.blockmap
           if-no-files-found: warn
 
   release:
@@ -84,15 +82,22 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
           path: release-artifacts
 
+      # The release notes are the tag's section of CHANGELOG.md.
+      - name: Extract release notes
+        run: node scripts/changelog-section.js "${GITHUB_REF_NAME#v}" > release-notes.md
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: release-artifacts/**/*
-          generate_release_notes: true
+          body_path: release-notes.md
           # Tags such as v0.9.0-beta.1 are published as pre-releases.
           prerelease: ${{ contains(github.ref_name, '-') }}

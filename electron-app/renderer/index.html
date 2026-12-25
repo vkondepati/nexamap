@@ -4,7 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>NexaMap Desktop (Electron)</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'" />
+    <link rel="stylesheet" href="../node_modules/leaflet/dist/leaflet.css" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -514,13 +515,13 @@
       </div>
     </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="../node_modules/leaflet/dist/leaflet.js"></script>
     <!-- proj4 and proj4leaflet for CRS reprojection support -->
-    <script src="https://unpkg.com/proj4@2.8.0/dist/proj4.js"></script>
-    <script src="https://unpkg.com/proj4leaflet@1.0.2/src/proj4leaflet.js"></script>
-    <script src="https://unpkg.com/@turf/turf@6.5.0/turf.min.js"></script>
-    <script src="https://unpkg.com/esri-leaflet@3.0.14/dist/esri-leaflet.js"></script>
-    <script src="https://unpkg.com/shpjs@6.2.0/dist/shp.js"></script>
+    <script src="../node_modules/proj4/dist/proj4.js"></script>
+    <script src="../node_modules/proj4leaflet/src/proj4leaflet.js"></script>
+    <script src="../node_modules/@turf/turf/turf.min.js"></script>
+    <script src="../node_modules/esri-leaflet/dist/esri-leaflet.js"></script>
+    <script src="../node_modules/shpjs/dist/shp.js"></script>
     <script src="../../shared/platform/platform-types.js"></script>
     <script src="../../shared/platform/desktop-platform.js"></script>
     <script src="../../shared/platform/web-platform.js"></script>

@@ -1,6 +1,12 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { pathToFileURL } = require('url');
+const { createPathGrants } = require('./path-grants');
+
+const RENDERER_INDEX = path.join(__dirname, 'renderer', 'index.html');
+const RENDERER_URL = pathToFileURL(RENDERER_INDEX).href;
+const pathGrants = createPathGrants();
 
 let mainWindow = null;
 let pendingProjectPath = null;
@@ -43,6 +49,8 @@ function getProjectPathFromArgv(argv = []) {
 
 function notifyProjectOpen(projectPath) {
   if (!projectPath) return;
+  // Opened by the user from the OS shell or command line.
+  pathGrants.grantFile(projectPath);
   if (mainWindow && mainWindow.webContents && !mainWindow.webContents.isDestroyed()) {
     mainWindow.webContents.send('project:openPath', { path: projectPath });
     return;
@@ -112,10 +120,12 @@ function setupApplicationMenu() {
     {
       label: 'View',
       submenu: [
-        { role: 'reload' },
-        { role: 'forceReload' },
-        { role: 'toggleDevTools' },
-        { type: 'separator' },
+        ...(app.isPackaged ? [] : [
+          { role: 'reload' },
+          { role: 'forceReload' },
+          { role: 'toggleDevTools' },
+          { type: 'separator' },
+        ]),
         { role: 'resetZoom' },
         { role: 'zoomIn' },
         { role: 'zoomOut' },
@@ -153,10 +163,33 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
     },
   });
 
-  mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  const { webContents } = mainWindow;
+  // The app is a single local page: never navigate away from it (for example
+  // when a file is dropped on the window or a link in a popup is clicked).
+  webContents.on('will-navigate', (event, url) => {
+    if (url !== webContents.getURL()) event.preventDefault();
+  });
+  webContents.on('will-attach-webview', (event) => event.preventDefault());
+  webContents.setWindowOpenHandler(({ url }) => {
+    // The attribute table print view writes into a blank child window.
+    if (!url || url === 'about:blank') {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+        },
+      };
+    }
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
+  mainWindow.loadFile(RENDERER_INDEX);
   mainWindow.webContents.on('did-finish-load', () => {
     if (pendingProjectPath) {
       mainWindow.webContents.send('project:openPath', { path: pendingProjectPath });
@@ -243,6 +276,47 @@ async function callOpenAIMapAssistant(question, mapContext) {
   }
 }
 
+function isTrustedSender(event) {
+  const frame = event && event.senderFrame;
+  if (!frame || frame.parent) return false;
+  return String(frame.url || '').split(/[?#]/)[0] === RENDERER_URL;
+}
+
+// Every IPC handler only answers the app's own top-level page.
+function handleTrusted(channel, handler) {
+  ipcMain.handle(channel, (event, ...args) => {
+    if (!isTrustedSender(event)) {
+      return { ok: false, canceled: true, error: 'Request rejected: untrusted sender.' };
+    }
+    return handler(event, ...(args.length ? args : [{}]));
+  });
+}
+
+// Paths the renderer did not get from a dialog in this session need an
+// explicit, native confirmation that page content cannot fake.
+async function confirmPathAccess(event, targetPath, action) {
+  const resolved = pathGrants.normalize(targetPath);
+  if (!resolved) return null;
+  if (pathGrants.isGranted(resolved)) return resolved;
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'warning',
+    buttons: ['Cancel', 'Allow'],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Allow file access',
+    message: `Allow NexaMap to ${action} this file?`,
+    detail: resolved,
+  });
+  if (response !== 1) return null;
+  pathGrants.grantFile(resolved);
+  return resolved;
+}
+
+function hasExtension(filePath, extensions) {
+  return extensions.includes(path.extname(String(filePath || '')).toLowerCase());
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -277,7 +351,7 @@ app.on('window-all-closed', function () {
   if (process.platform !== 'darwin') app.quit();
 });
 
-ipcMain.handle('dialog:openFile', async () => {
+handleTrusted('dialog:openFile', async () => {
   const { canceled, filePaths } = await dialog.showOpenDialog({
     properties: ['openFile'],
     filters: [
@@ -288,6 +362,7 @@ ipcMain.handle('dialog:openFile', async () => {
   });
   if (canceled || !filePaths || filePaths.length === 0) return { canceled: true };
   const targetPath = filePaths[0];
+  pathGrants.grantFile(targetPath);
   const extension = path.extname(targetPath).toLowerCase();
   const isTextFile = ['.geojson', '.json', '.prj', '.cpg', '.txt', '.xml'].includes(extension);
   const content = isTextFile
@@ -320,7 +395,7 @@ ipcMain.handle('dialog:openFile', async () => {
   return response;
 });
 
-ipcMain.handle('dialog:saveFile', async (event, { defaultName, content }) => {
+handleTrusted('dialog:saveFile', async (event, { defaultName, content }) => {
   const { canceled, filePath } = await dialog.showSaveDialog({
     defaultPath: defaultName || 'export.geojson',
     filters: [
@@ -329,6 +404,7 @@ ipcMain.handle('dialog:saveFile', async (event, { defaultName, content }) => {
     ],
   });
   if (canceled || !filePath) return { canceled: true };
+  pathGrants.grantFile(filePath);
   try {
     fs.writeFileSync(filePath, content, 'utf8');
     return { canceled: false, path: filePath };
@@ -337,7 +413,7 @@ ipcMain.handle('dialog:saveFile', async (event, { defaultName, content }) => {
   }
 });
 
-ipcMain.handle('dialog:saveTextFile', async (event, { defaultName, content }) => {
+handleTrusted('dialog:saveTextFile', async (event, { defaultName, content }) => {
   const { canceled, filePath } = await dialog.showSaveDialog({
     defaultPath: defaultName || 'export.csv',
     filters: [
@@ -347,6 +423,7 @@ ipcMain.handle('dialog:saveTextFile', async (event, { defaultName, content }) =>
     ],
   });
   if (canceled || !filePath) return { canceled: true };
+  pathGrants.grantFile(filePath);
   try {
     fs.writeFileSync(filePath, content, 'utf8');
     return { canceled: false, path: filePath };
@@ -355,17 +432,24 @@ ipcMain.handle('dialog:saveTextFile', async (event, { defaultName, content }) =>
   }
 });
 
-ipcMain.handle('dialog:writeFile', async (event, { filePath, content }) => {
+handleTrusted('dialog:writeFile', async (event, { filePath, content }) => {
   if (!filePath) return { ok: false, error: 'Missing file path' };
+  // Only GeoJSON sources can be saved in place; writing GeoJSON text over a
+  // shapefile or zip would destroy the original data.
+  if (!hasExtension(filePath, ['.geojson', '.json'])) {
+    return { ok: false, error: 'Only GeoJSON files can be saved in place. Use Save As to write a new file.' };
+  }
+  const allowedPath = await confirmPathAccess(event, filePath, 'overwrite');
+  if (!allowedPath) return { ok: false, error: 'File access was not allowed.' };
   try {
-    fs.writeFileSync(filePath, content, 'utf8');
-    return { ok: true, path: filePath };
+    fs.writeFileSync(allowedPath, content, 'utf8');
+    return { ok: true, path: allowedPath };
   } catch (err) {
     return { ok: false, error: err.message };
   }
 });
 
-ipcMain.handle('dialog:openProjectFile', async () => {
+handleTrusted('dialog:openProjectFile', async () => {
   const { canceled, filePaths } = await dialog.showOpenDialog({
     properties: ['openFile'],
     filters: [
@@ -374,6 +458,7 @@ ipcMain.handle('dialog:openProjectFile', async () => {
     ],
   });
   if (canceled || !filePaths || filePaths.length === 0) return { canceled: true };
+  pathGrants.grantFile(filePaths[0]);
   try {
     const content = fs.readFileSync(filePaths[0], 'utf8');
     return { canceled: false, path: filePaths[0], content };
@@ -382,16 +467,18 @@ ipcMain.handle('dialog:openProjectFile', async () => {
   }
 });
 
-ipcMain.handle('dialog:pickFolder', async () => {
+handleTrusted('dialog:pickFolder', async () => {
   const { canceled, filePaths } = await dialog.showOpenDialog({
     properties: ['openDirectory'],
   });
   if (canceled || !filePaths || filePaths.length === 0) return { canceled: true };
+  pathGrants.grantFolder(filePaths[0]);
   return { canceled: false, path: filePaths[0] };
 });
 
-ipcMain.handle('fs:listDirectory', async (event, { folderPath }) => {
+handleTrusted('fs:listDirectory', async (event, { folderPath }) => {
   if (!folderPath) return { ok: false, error: 'Missing folder path' };
+  if (!pathGrants.isInGrantedFolder(folderPath)) return { ok: false, error: 'Folder access not granted. Choose the folder again.' };
   try {
     const dirents = fs.readdirSync(folderPath, { withFileTypes: true });
     const entries = dirents
@@ -410,14 +497,25 @@ ipcMain.handle('fs:listDirectory', async (event, { folderPath }) => {
   }
 });
 
+function escapeXml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
 function sanitizeBaseName(input, fallback = 'new_item') {
   const raw = String(input || '').trim();
   const safe = raw.replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ');
-  return safe || fallback;
+  if (!safe || /^\.+$/.test(safe)) return fallback;
+  return safe;
 }
 
-ipcMain.handle('fs:createFolder', async (event, { folderPath, name }) => {
+handleTrusted('fs:createFolder', async (event, { folderPath, name }) => {
   if (!folderPath) return { ok: false, error: 'Missing folder path' };
+  if (!pathGrants.isInGrantedFolder(folderPath)) return { ok: false, error: 'Folder access not granted. Choose the folder again.' };
   try {
     const finalName = sanitizeBaseName(name, 'new_folder');
     const full = path.join(folderPath, finalName);
@@ -429,8 +527,9 @@ ipcMain.handle('fs:createFolder', async (event, { folderPath, name }) => {
   }
 });
 
-ipcMain.handle('fs:createGeoJSONFile', async (event, { folderPath, name, columns, targetCrs }) => {
+handleTrusted('fs:createGeoJSONFile', async (event, { folderPath, name, columns, targetCrs }) => {
   if (!folderPath) return { ok: false, error: 'Missing folder path' };
+  if (!pathGrants.isInGrantedFolder(folderPath)) return { ok: false, error: 'Folder access not granted. Choose the folder again.' };
   try {
     const base = sanitizeBaseName(name, 'new_layer');
     const filename = base.toLowerCase().endsWith('.geojson') ? base : `${base}.geojson`;
@@ -452,8 +551,9 @@ ipcMain.handle('fs:createGeoJSONFile', async (event, { folderPath, name, columns
   }
 });
 
-ipcMain.handle('fs:createKMLFile', async (event, { folderPath, name, columns, targetCrs }) => {
+handleTrusted('fs:createKMLFile', async (event, { folderPath, name, columns, targetCrs }) => {
   if (!folderPath) return { ok: false, error: 'Missing folder path' };
+  if (!pathGrants.isInGrantedFolder(folderPath)) return { ok: false, error: 'Folder access not granted. Choose the folder again.' };
   try {
     const base = sanitizeBaseName(name, 'new_layer');
     const filename = base.toLowerCase().endsWith('.kml') ? base : `${base}.kml`;
@@ -463,14 +563,14 @@ ipcMain.handle('fs:createKMLFile', async (event, { folderPath, name, columns, ta
       ? columns.map((c) => String(c || '').trim()).filter((c) => c.length > 0)
       : [];
     const schemaFields = sanitizedColumns
-      .map((col) => `      <SimpleField name="${col}" type="string"></SimpleField>`)
+      .map((col) => `      <SimpleField name="${escapeXml(col)}" type="string"></SimpleField>`)
       .join('\n');
     const content = `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
   <Document>
-    <name>${base}</name>
-    <description>Target CRS: ${targetCrs || 'EPSG:4326'}</description>
-    <Schema id="${base}_schema">
+    <name>${escapeXml(base)}</name>
+    <description>Target CRS: ${escapeXml(targetCrs || 'EPSG:4326')}</description>
+    <Schema id="${escapeXml(base)}_schema">
 ${schemaFields}
     </Schema>
   </Document>
@@ -483,8 +583,9 @@ ${schemaFields}
   }
 });
 
-ipcMain.handle('fs:createAttributesFile', async (event, { folderPath, name, columns }) => {
+handleTrusted('fs:createAttributesFile', async (event, { folderPath, name, columns }) => {
   if (!folderPath) return { ok: false, error: 'Missing folder path' };
+  if (!pathGrants.isInGrantedFolder(folderPath)) return { ok: false, error: 'Folder access not granted. Choose the folder again.' };
   try {
     const base = sanitizeBaseName(name, 'attributes');
     const filename = base.toLowerCase().endsWith('.csv') ? base : `${base}.csv`;
@@ -502,8 +603,13 @@ ipcMain.handle('fs:createAttributesFile', async (event, { folderPath, name, colu
   }
 });
 
-ipcMain.handle('fs:deletePath', async (event, { targetPath }) => {
+handleTrusted('fs:deletePath', async (event, { targetPath }) => {
   if (!targetPath) return { ok: false, error: 'Missing target path' };
+  // Deletion is limited to items inside a folder the user picked (never the
+  // picked folder itself).
+  if (!pathGrants.isInGrantedFolder(targetPath, { allowRoot: false })) {
+    return { ok: false, error: 'Only items inside the chosen workspace folder can be deleted.' };
+  }
   try {
     if (!fs.existsSync(targetPath)) return { ok: false, error: 'Path not found' };
     const stat = fs.statSync(targetPath);
@@ -515,7 +621,7 @@ ipcMain.handle('fs:deletePath', async (event, { targetPath }) => {
   }
 });
 
-ipcMain.handle('ai:mapAssistantAsk', async (event, payload = {}) => {
+handleTrusted('ai:mapAssistantAsk', async (event, payload = {}) => {
   const question = typeof payload === 'object' && payload !== null
     ? payload.question
     : '';
@@ -527,7 +633,7 @@ ipcMain.handle('ai:mapAssistantAsk', async (event, payload = {}) => {
   return callOpenAIMapAssistant(sanitizedQuestion, mapContext || {});
 });
 
-ipcMain.handle('dialog:saveProjectFile', async (event, { defaultName, content, preferredPath }) => {
+handleTrusted('dialog:saveProjectFile', async (event, { defaultName, content, preferredPath }) => {
   const { canceled, filePath } = await dialog.showSaveDialog({
     defaultPath: preferredPath || defaultName || 'project.prj',
     filters: [
@@ -536,6 +642,7 @@ ipcMain.handle('dialog:saveProjectFile', async (event, { defaultName, content, p
     ],
   });
   if (canceled || !filePath) return { canceled: true };
+  pathGrants.grantFile(filePath);
   try {
     fs.writeFileSync(filePath, content, 'utf8');
     return { canceled: false, path: filePath };
@@ -544,39 +651,47 @@ ipcMain.handle('dialog:saveProjectFile', async (event, { defaultName, content, p
   }
 });
 
-ipcMain.handle('dialog:writeProjectFile', async (event, { filePath, content }) => {
+handleTrusted('dialog:writeProjectFile', async (event, { filePath, content }) => {
   if (!filePath) return { ok: false, error: 'Missing file path' };
+  if (!hasExtension(filePath, ['.prj'])) return { ok: false, error: 'Project files must use the .prj extension.' };
+  const allowedPath = await confirmPathAccess(event, filePath, 'overwrite');
+  if (!allowedPath) return { ok: false, error: 'File access was not allowed.' };
   try {
-    fs.writeFileSync(filePath, content, 'utf8');
-    return { ok: true, path: filePath };
+    fs.writeFileSync(allowedPath, content, 'utf8');
+    return { ok: true, path: allowedPath };
   } catch (err) {
     return { ok: false, error: err.message };
   }
 });
 
-ipcMain.handle('dialog:deleteProjectFile', async (event, { filePath }) => {
+handleTrusted('dialog:deleteProjectFile', async (event, { filePath }) => {
   if (!filePath) return { ok: false, error: 'Missing file path' };
+  if (!hasExtension(filePath, ['.prj'])) return { ok: false, error: 'Not a project file.' };
+  const allowedPath = await confirmPathAccess(event, filePath, 'delete');
+  if (!allowedPath) return { ok: false, error: 'File access was not allowed.' };
   try {
-    if (!fs.existsSync(filePath)) return { ok: false, error: 'Project file not found' };
-    fs.unlinkSync(filePath);
+    if (!fs.existsSync(allowedPath)) return { ok: false, error: 'Project file not found' };
+    fs.unlinkSync(allowedPath);
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err.message };
   }
 });
 
-ipcMain.handle('dialog:readProjectFile', async (event, { filePath }) => {
+handleTrusted('dialog:readProjectFile', async (event, { filePath }) => {
   if (!filePath) return { canceled: true, error: 'Missing file path' };
+  const allowedPath = await confirmPathAccess(event, filePath, 'open');
+  if (!allowedPath) return { canceled: true, error: 'File access was not allowed.' };
   try {
-    if (!fs.existsSync(filePath)) return { canceled: true, error: 'Project file not found' };
-    const content = fs.readFileSync(filePath, 'utf8');
-    return { canceled: false, path: filePath, content };
+    if (!fs.existsSync(allowedPath)) return { canceled: true, error: 'Project file not found' };
+    const content = fs.readFileSync(allowedPath, 'utf8');
+    return { canceled: false, path: allowedPath, content };
   } catch (err) {
     return { canceled: true, error: err.message };
   }
 });
 
-ipcMain.handle('print:savePdf', async (event, options = {}) => {
+handleTrusted('print:savePdf', async (event, options = {}) => {
   const sender = event.sender;
   const win = BrowserWindow.fromWebContents(sender);
   if (!win) return { canceled: true, error: 'No active window' };
@@ -590,6 +705,7 @@ ipcMain.handle('print:savePdf', async (event, options = {}) => {
     ],
   });
   if (canceled || !filePath) return { canceled: true };
+  pathGrants.grantFile(filePath);
 
   try {
     const pdfBuffer = await sender.printToPDF({

@@ -16,5 +16,13 @@
   "license": "MIT",
   "devDependencies": {
     "electron": "^28.0.0"
+  },
+  "dependencies": {
+    "@turf/turf": "7.5.1",
+    "esri-leaflet": "3.0.14",
+    "leaflet": "1.9.4",
+    "proj4": "2.8.0",
+    "proj4leaflet": "1.0.2",
+    "shpjs": "6.2.0"
   }
 }

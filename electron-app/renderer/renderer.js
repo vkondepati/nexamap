@@ -481,7 +481,7 @@ function createLeafletLayerForGeoJSON(geojson, layerId) {
       };
     },
     onEachFeature: (feature, layer) => {
-      const info = '<pre>' + JSON.stringify(feature.properties || {}, null, 2) + '</pre>';
+      const info = '<pre>' + escapeHtml(JSON.stringify(feature.properties || {}, null, 2)) + '</pre>';
       layer.bindPopup(info);
     }
   });
@@ -875,7 +875,7 @@ function showSymEditor(id, liElement) {
   editor.id = 'sym-editor-popup';
   editor.dataset.layerId = id;
   editor.className = 'sym-popup';
-  editor.innerHTML = `<div style="font-weight:600;margin-bottom:8px;">Symbology: ${(entry && entry.name) ? escapeHtml(entry.name) : id}</div><div id="sym-editor-${id}" class="sym-editor"></div>`;
+  editor.innerHTML = `<div style="font-weight:600;margin-bottom:8px;">Symbology: ${(entry && entry.name) ? escapeHtml(entry.name) : escapeHtml(id)}</div><div id="sym-editor-${id}" class="sym-editor"></div>`;
   const editorBody = editor.querySelector(`#sym-editor-${id}`);
   let controls = '';
   if (geometryType === 'Point') {
@@ -886,36 +886,36 @@ function showSymEditor(id, liElement) {
         <option value="diamond">Diamond</option>
         <option value="triangle">Triangle</option>
       </select></label>
-      <label>Size: <input type="number" id="sym-radius-${id}" value="${sym.radius}" min="2" /></label>
-      <label>Outline Color: <input type="color" id="sym-color-${id}" value="${sym.color}" /></label>
-      <label>Fill Color: <input type="color" id="sym-fill-${id}" value="${sym.fillColor || sym.color}" /></label>
-      <label>Outline Width: <input type="number" id="sym-weight-${id}" value="${sym.weight}" min="0" step="1"/></label>
-      <label>Opacity: <input type="range" id="sym-opacity-${id}" value="${sym.opacity}" min="0" max="1" step="0.05"/></label>
-      <label>Fill opacity: <input type="range" id="sym-fillop-${id}" value="${sym.fillOpacity}" min="0" max="1" step="0.05"/></label>
+      <label>Size: <input type="number" id="sym-radius-${id}" value="${escapeHtml(sym.radius)}" min="2" /></label>
+      <label>Outline Color: <input type="color" id="sym-color-${id}" value="${escapeHtml(sym.color)}" /></label>
+      <label>Fill Color: <input type="color" id="sym-fill-${id}" value="${escapeHtml(sym.fillColor || sym.color)}" /></label>
+      <label>Outline Width: <input type="number" id="sym-weight-${id}" value="${escapeHtml(sym.weight)}" min="0" step="1"/></label>
+      <label>Opacity: <input type="range" id="sym-opacity-${id}" value="${escapeHtml(sym.opacity)}" min="0" max="1" step="0.05"/></label>
+      <label>Fill opacity: <input type="range" id="sym-fillop-${id}" value="${escapeHtml(sym.fillOpacity)}" min="0" max="1" step="0.05"/></label>
     `;
   } else if (geometryType === 'LineString') {
     controls = `
-      <label>Line Color: <input type="color" id="sym-color-${id}" value="${sym.color}" /></label>
-      <label>Line Width: <input type="number" id="sym-weight-${id}" value="${sym.weight}" min="1" step="1"/></label>
+      <label>Line Color: <input type="color" id="sym-color-${id}" value="${escapeHtml(sym.color)}" /></label>
+      <label>Line Width: <input type="number" id="sym-weight-${id}" value="${escapeHtml(sym.weight)}" min="1" step="1"/></label>
       <label>Line Style: <select id="sym-linestyle-${id}">
         <option value="solid">Solid</option>
         <option value="dashed">Dashed</option>
         <option value="dotted">Dotted</option>
       </select></label>
-      <label>Line opacity: <input type="range" id="sym-opacity-${id}" value="${sym.opacity}" min="0" max="1" step="0.05"/></label>
+      <label>Line opacity: <input type="range" id="sym-opacity-${id}" value="${escapeHtml(sym.opacity)}" min="0" max="1" step="0.05"/></label>
     `;
   } else {
     controls = `
-      <label>Outline Color: <input type="color" id="sym-color-${id}" value="${sym.color}" /></label>
-      <label>Outline Width: <input type="number" id="sym-weight-${id}" value="${sym.weight}" min="1" step="1"/></label>
+      <label>Outline Color: <input type="color" id="sym-color-${id}" value="${escapeHtml(sym.color)}" /></label>
+      <label>Outline Width: <input type="number" id="sym-weight-${id}" value="${escapeHtml(sym.weight)}" min="1" step="1"/></label>
       <label>Outline Style: <select id="sym-linestyle-${id}">
         <option value="solid">Solid</option>
         <option value="dashed">Dashed</option>
         <option value="dotted">Dotted</option>
       </select></label>
-      <label>Outline opacity: <input type="range" id="sym-opacity-${id}" value="${sym.opacity}" min="0" max="1" step="0.05"/></label>
-      <label>Fill Color: <input type="color" id="sym-fill-${id}" value="${sym.fillColor || sym.color}" /></label>
-      <label>Fill opacity: <input type="range" id="sym-fillop-${id}" value="${sym.fillOpacity}" min="0" max="1" step="0.05"/></label>
+      <label>Outline opacity: <input type="range" id="sym-opacity-${id}" value="${escapeHtml(sym.opacity)}" min="0" max="1" step="0.05"/></label>
+      <label>Fill Color: <input type="color" id="sym-fill-${id}" value="${escapeHtml(sym.fillColor || sym.color)}" /></label>
+      <label>Fill opacity: <input type="range" id="sym-fillop-${id}" value="${escapeHtml(sym.fillOpacity)}" min="0" max="1" step="0.05"/></label>
     `;
   }
   editorBody.innerHTML = `${controls}<div style="display:flex;gap:8px;margin-top:8px"><button id="sym-apply-${id}">Apply</button><button id="sym-close-${id}">Close</button></div>`;
@@ -1805,7 +1805,7 @@ function initializeNexaMapApp() {
         const li = document.createElement('li');
         li.draggable = true;
         li.dataset.layerId = l.id;
-        li.innerHTML = `<span class="drag-handle">☰</span> ${l.name}`;
+        li.innerHTML = `<span class="drag-handle">☰</span> ${escapeHtml(l.name)}`;
         list.appendChild(li);
       });
       // Drag and drop logic
@@ -3780,7 +3780,7 @@ function initializeNexaMapApp() {
       effectiveKeys.forEach((key) => {
         const row = document.createElement('div');
         row.style.marginBottom = '8px';
-        row.innerHTML = `<label>${key}:</label><input data-attr-key="${key}" placeholder="${key}" />`;
+        row.innerHTML = `<label>${escapeHtml(key)}:</label><input data-attr-key="${escapeHtml(key)}" placeholder="${escapeHtml(key)}" />`;
         container.appendChild(row);
       });
       extraJson.value = '';

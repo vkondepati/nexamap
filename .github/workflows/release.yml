@@ -10,7 +10,26 @@ permissions:
   contents: write
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
   build:
+    needs: test
     strategy:
       fail-fast: false
       matrix:
@@ -34,7 +53,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: electron-app/package-lock.json
 
@@ -43,7 +62,7 @@ jobs:
         working-directory: electron-app
 
       - name: Build distributables
-        run: npx --yes electron-builder --publish never ${{ matrix.target }}
+        run: npm run dist -- ${{ matrix.target }}
         working-directory: electron-app
 
       - name: Upload build artifacts
@@ -75,3 +94,5 @@ jobs:
         with:
           files: release-artifacts/**/*
           generate_release_notes: true
+          # Tags such as v0.9.0-beta.1 are published as pre-releases.
+          prerelease: ${{ contains(github.ref_name, '-') }}

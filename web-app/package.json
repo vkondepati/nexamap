@@ -1,13 +1,21 @@
 {
   "name": "nexamap-web",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.9.0-beta.1",
   "scripts": {
     "dev": "vite --config vite.config.js",
-    "build": "vite build --config vite.config.js",
+    "build": "node build.js",
     "preview": "vite preview --config vite.config.js"
   },
   "devDependencies": {
     "vite": "^7.1.0"
+  },
+  "dependencies": {
+    "@turf/turf": "7.5.1",
+    "esri-leaflet": "3.0.14",
+    "leaflet": "1.9.4",
+    "proj4": "2.8.0",
+    "proj4leaflet": "1.0.2",
+    "shpjs": "6.2.0"
   }
 }

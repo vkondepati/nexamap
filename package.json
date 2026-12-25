@@ -1,14 +1,16 @@
 {
-  "name": "gis-map-viewer-workspace",
+  "name": "nexamap-workspace",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.9.0-beta.1",
   "scripts": {
     "start": "npm start --prefix electron-app",
     "dev": "npm run dev --prefix electron-app",
     "web": "npm run dev --prefix web-app",
     "web:build": "npm run build --prefix web-app",
     "api": "npm start --prefix server-api",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "desktop:pack": "npm run pack --prefix electron-app",
+    "desktop:dist": "npm run dist --prefix electron-app"
   },
   "devDependencies": {
     "proj4": "2.8.0"

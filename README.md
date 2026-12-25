@@ -25,7 +25,7 @@ A comprehensive, open-source GIS application for viewing, analyzing, and editing
 
 For source install and local build steps, see [INSTALLATION.md](docs/INSTALLATION.md).
 
-For CI/CD release builds and deployment artifacts, see [RELEASE_PIPELINE.md](docs/RELEASE_PIPELINE.md).
+For CI/CD release builds and deployment artifacts, see [RELEASE_PIPELINE.md](docs/RELEASE_PIPELINE.md). To deploy the web app, see [DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ### Desktop App
 

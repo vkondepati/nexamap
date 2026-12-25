@@ -6,17 +6,18 @@ The project uses GitHub Actions workflow:
 
 ## Triggers
 
-- Tag push: `v*` (example: `v0.2.0`)
+- Tag push: `v*` (example: `v0.9.0-beta.1`)
 - Manual trigger: `workflow_dispatch`
 
 ## What It Does
 
-1. Builds Electron distributables on:
+1. Runs the test suite (`npm test`); the builds only start if it passes.
+2. Builds Electron distributables with the pinned electron-builder (`npm run dist` in `electron-app/`) on:
    - Windows (`windows-latest`)
    - macOS (`macos-latest`)
    - Linux (`ubuntu-latest`)
-2. Uploads platform artifacts from `electron-app/dist/`.
-3. On tag builds, publishes a GitHub Release and attaches artifacts.
+3. Uploads platform artifacts from `electron-app/dist/`.
+4. On tag builds, publishes a GitHub Release and attaches artifacts. Tags with a suffix (for example `v0.9.0-beta.1`) are marked as pre-releases.
 
 ## Artifact Types
 
@@ -26,12 +27,12 @@ The project uses GitHub Actions workflow:
 
 ## How To Create A Release
 
-1. Commit and push changes to `main`.
-2. Create and push a version tag:
+1. Set the same version in `package.json`, `electron-app/package.json` and `web-app/package.json`, add it to `CHANGELOG.md`, and merge to `main`.
+2. Create and push a matching version tag:
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.9.0-beta.1
+git push origin v0.9.0-beta.1
 ```
 
 3. Wait for `Release Build` workflow to finish.
@@ -39,5 +40,6 @@ git push origin v0.2.0
 
 ## Notes
 
-- macOS artifacts are unsigned unless you configure signing secrets.
+- Windows and macOS artifacts are unsigned unless you configure signing secrets (see the installation guide for how users open unsigned builds).
+- Packaging settings (app id, icons, targets) live in the `build` section of `electron-app/package.json`. The icon is `electron-app/build/icon.png`; regenerate it from `resources/icons/nexamap-icon.svg` with `npm run icon --prefix electron-app`.
 - The workflow currently publishes build artifacts and GitHub Releases; store/distribute installers from Release assets.

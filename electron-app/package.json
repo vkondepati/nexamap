@@ -1,11 +1,25 @@
 {
-  "name": "nexamap-electron",
-  "version": "0.1.0",
-  "description": "Minimal NexaMap Electron + Leaflet example app (GeoJSON loader, CRS selection)",
+  "name": "nexamap",
+  "productName": "NexaMap",
+  "version": "0.9.0-beta.1",
+  "description": "Open-source desktop GIS viewer for GeoJSON, shapefiles and ArcGIS REST layers",
+  "author": {
+    "name": "NexaMap contributors",
+    "url": "https://github.com/vkondepati/nexamap"
+  },
+  "homepage": "https://github.com/vkondepati/nexamap",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vkondepati/nexamap.git"
+  },
+  "license": "MIT",
   "main": "main.js",
   "scripts": {
-    "start": "set ELECTRON_RUN_AS_NODE=& electron .",
-    "dev": "set ELECTRON_RUN_AS_NODE=& electron ."
+    "start": "node scripts/start.js",
+    "dev": "node scripts/start.js",
+    "pack": "electron-builder --dir --publish never",
+    "dist": "electron-builder --publish never",
+    "icon": "electron scripts/render-icon.js"
   },
   "keywords": [
     "nexamap",
@@ -13,10 +27,6 @@
     "electron",
     "leaflet"
   ],
-  "license": "MIT",
-  "devDependencies": {
-    "electron": "^28.0.0"
-  },
   "dependencies": {
     "@turf/turf": "7.5.1",
     "esri-leaflet": "3.0.14",
@@ -24,5 +34,58 @@
     "proj4": "2.8.0",
     "proj4leaflet": "1.0.2",
     "shpjs": "6.2.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.vkondepati.nexamap",
+    "productName": "NexaMap",
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "path-grants.js",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../shared",
+        "to": "shared",
+        "filter": [
+          "**/*.js"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.productivity"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Science",
+      "maintainer": "NexaMap contributors <noreply@github.com>"
+    }
   }
 }

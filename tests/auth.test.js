@@ -82,10 +82,12 @@ test('upsertOAuthUser creates and later updates OAuth-backed users', () => {
     provider: 'google',
     providerUserId: 'abc123',
     email: 'person@example.com',
+    emailVerified: true,
     name: 'Person One',
     avatarUrl: 'https://example.com/avatar.png',
   });
   assert.equal(created.authProvider, 'google');
+  assert.equal(created.email, 'person@example.com');
   assert.equal(store.users.length, 1);
 
   const updated = upsertOAuthUser(store, {
@@ -98,24 +100,62 @@ test('upsertOAuthUser creates and later updates OAuth-backed users', () => {
   assert.equal(updated.name, 'Person Updated');
 });
 
-test('upsertOAuthUser reuses an existing local user when email matches', () => {
+test('upsertOAuthUser refuses to take over an existing account with the same email', () => {
   const store = { users: [] };
-  const localUser = createLocalUser(store, {
+  createLocalUser(store, {
     name: 'Existing User',
     username: 'existing-user',
     email: 'existing@example.com',
     password: 'password-123',
   });
 
-  const oauthUser = upsertOAuthUser(store, {
-    provider: 'google',
-    providerUserId: 'google-123',
-    email: 'existing@example.com',
-    name: 'Existing User From Google',
-  });
+  assert.throws(() => {
+    upsertOAuthUser(store, {
+      provider: 'google',
+      providerUserId: 'google-123',
+      email: 'existing@example.com',
+      emailVerified: true,
+      name: 'Existing User From Google',
+    });
+  }, (err) => err.code === 'account_exists');
 
   assert.equal(store.users.length, 1);
-  assert.equal(oauthUser.id, localUser.id);
-  assert.equal(oauthUser.authProvider, 'google');
-  assert.equal(oauthUser.providerUserId, 'google-123');
+  assert.equal(store.users[0].authProvider, 'local');
+  assert.equal(authenticateLocalUser(store, 'existing-user', 'password-123').email, 'existing@example.com');
+});
+
+test('upsertOAuthUser ignores unverified emails', () => {
+  const store = { users: [] };
+  const user = upsertOAuthUser(store, {
+    provider: 'linkedin',
+    providerUserId: 'li-1',
+    email: 'someone@example.com',
+    emailVerified: false,
+    name: 'Someone',
+  });
+  assert.equal(user.email, '');
+  assert.equal(user.username, null);
+});
+
+test('upsertOAuthUser generates unique usernames', () => {
+  const store = { users: [] };
+  createLocalUser(store, {
+    name: 'Local Person',
+    username: 'person',
+    email: 'person@local.example',
+    password: 'password-123',
+  });
+  const oauthUser = upsertOAuthUser(store, {
+    provider: 'google',
+    providerUserId: 'g-2',
+    email: 'person@gmail.example',
+    emailVerified: true,
+    name: 'Google Person',
+  });
+  assert.equal(oauthUser.username, 'person-2');
+  assert.equal(authenticateLocalUser(store, 'person', 'password-123').email, 'person@local.example');
+});
+
+test('authenticateLocalUser rejects unknown users with the generic message', () => {
+  assert.throws(() => authenticateLocalUser({ users: [] }, 'nobody', 'password-123'), /invalid email or password/i);
 });

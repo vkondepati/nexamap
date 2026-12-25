@@ -257,7 +257,7 @@ async function setActiveLayer(layerId, options = {}) {
   if (promptForSave && previousLayerId && dirtyLayerIds.has(previousLayerId)) {
     const saved = await saveLayerToFile(previousLayerId, { allowPromptIfMissingSource: false });
     if (!saved) {
-      alert('Unable to save edits for active layer to its original file. Layer switch canceled.');
+      alert('The edits to the active layer could not be saved to its original file (only GeoJSON files are saved in place). Use Save Edits to save them as a GeoJSON file, then switch layers.');
       return false;
     }
   }
@@ -307,15 +307,24 @@ function detectSwappedCoordinates(geojson) {
   return xLooksLikeLatitude && yLooksLikeLongitude;
 }
 
-// Reproject a GeoJSON object from `fromCRS` to `toCRS` (default map CRS: EPSG:3857)
-function reprojectGeoJSON(geojson, fromCRS, toCRS = 'EPSG:3857', swapCoords = false) {
+const crsCore = window.NexaMapCore.crs;
+crsCore.registerProjections();
+// Layer geometry is always stored in EPSG:4326 (see shared/core/crs.js).
+const DATA_CRS = crsCore.DATA_CRS;
+
+// Reproject a GeoJSON object from `fromCRS` to `toCRS` (default: the data CRS, EPSG:4326)
+function reprojectGeoJSON(geojson, fromCRS, toCRS = DATA_CRS, swapCoords = false) {
   if (!fromCRS || fromCRS === toCRS) {
     // Still swap if requested even without reprojection
     if (!swapCoords) return geojson;
     return swapGeoJSONCoordinates(geojson);
   }
-  // ensure proj4 is available
-  if (typeof proj4 !== 'function') return geojson;
+  if (typeof proj4 !== 'function') {
+    throw new Error('The projection library failed to load.');
+  }
+  [fromCRS, toCRS].forEach((code) => {
+    if (!crsCore.isKnownCrs(code)) throw new Error(`Unsupported coordinate system: ${code}`);
+  });
 
   function transformCoords(coords) {
     if (typeof coords[0] === 'number' && typeof coords[1] === 'number') {
@@ -344,6 +353,8 @@ function reprojectGeoJSON(geojson, fromCRS, toCRS = 'EPSG:3857', swapCoords = fa
 
   // Deep clone to avoid mutating original
   const clone = JSON.parse(JSON.stringify(geojson));
+  // The source file's `crs` member no longer describes the coordinates.
+  if (clone && typeof clone === 'object') delete clone.crs;
 
   if (clone.type === 'FeatureCollection') {
     clone.features = clone.features.map((f) => {
@@ -1846,20 +1857,24 @@ function initializeNexaMapApp() {
     }
 
     // Save/load layers (GeoJSON collection)
-    function saveLayersToFile() {
-      const geojson = {
-        type: 'FeatureCollection',
-        features: layers.flatMap(l => l.geojson && l.geojson.features ? l.geojson.features : [])
-      };
-      const blob = new Blob([JSON.stringify(geojson, null, 2)], {type: 'application/json'});
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'layers.geojson';
-      a.click();
-      URL.revokeObjectURL(url);
-      dirtyLayerIds.clear();
+    // Save every layer with unsaved edits to its own file (asking for a
+    // location when a layer has no GeoJSON source). Only layers that were
+    // actually written are marked as saved.
+    async function saveLayersToFile() {
+      const dirtyLayers = layers.filter((l) => dirtyLayerIds.has(l.id) && l.sourceType !== 'arcgis-rest');
+      if (dirtyLayers.length === 0) {
+        alert('There are no unsaved layer edits.');
+        return;
+      }
+      const failed = [];
+      for (const entry of dirtyLayers) {
+        const saved = await saveLayerToFile(entry.id, { allowPromptIfMissingSource: true });
+        if (!saved) failed.push(entry.name || entry.id);
+      }
       refreshLayerListState();
+      if (failed.length > 0) {
+        alert(`These layers still have unsaved edits: ${failed.join(', ')}`);
+      }
     }
 
     function loadLayersFromFile() {
@@ -1953,7 +1968,12 @@ function initializeNexaMapApp() {
           }
           continue;
         }
-        const geojson = layerDef.geojson || { type: 'FeatureCollection', features: [] };
+        let geojson = layerDef.geojson || { type: 'FeatureCollection', features: [] };
+        // Projects saved before layers were stored in EPSG:4326 may hold Web
+        // Mercator metres.
+        if (layerDef.crs !== DATA_CRS && crsCore.hasProjectedCoordinates(geojson)) {
+          geojson = reprojectGeoJSON(geojson, 'EPSG:3857', DATA_CRS);
+        }
         const created = createEmptyLayer(
           layerDef.name || 'Layer',
           layerDef.geometryType || inferGeometryTypeFromGeoJSON(geojson, 'Point'),
@@ -2315,36 +2335,6 @@ function initializeNexaMapApp() {
     if (toggleBtn) toggleBtn.textContent = '+';
   }
 
-  // Legacy open button (no longer in HTML, but kept as fallback)
-  const openBtn = document.getElementById('open-btn');
-  if (openBtn) {
-    openBtn.addEventListener('click', async () => {
-      const res = await appPlatform.openSpatialFile();
-      if (res && !res.canceled) {
-        try {
-          const loaded = await parseSpatialFilePayload(res);
-          const parsed = loaded.geojson;
-
-          // Determine source CRS: prefer GeoJSON `crs` member if present, else use user-selected CRS
-          let sourceCrs = null;
-          if (parsed.crs && parsed.crs.properties && parsed.crs.properties.name) {
-            sourceCrs = normalizeCRSName(parsed.crs.properties.name);
-          }
-          if (!sourceCrs && !loaded.sourceCrs) {
-            sourceCrs = document.getElementById('crs-select').value || 'EPSG:4326';
-          }
-          lastGeoJSONLoaded = parsed;
-          lastGeoJSONSourceCRS = loaded.sourceCrs || sourceCrs;
-
-          const transformed = reprojectGeoJSON(parsed, loaded.sourceCrs || sourceCrs, 'EPSG:3857');
-          addGeoJSONLayer(transformed, getFileBaseName(res.path), { sourcePath: loaded.sourcePath || res.path });
-        } catch (err) {
-          alert('Failed to open file: ' + err.message);
-        }
-      }
-    });
-  }
-
   // Close modal when clicking overlay
   const overlay = document.getElementById('modal-overlay');
   if (overlay) {
@@ -2586,19 +2576,11 @@ function initializeNexaMapApp() {
       type: 'FeatureCollection',
       features: sourceFeatures,
     };
-    const sourceIsGeographic = isLikelyGeographic(sourceCollection);
-    let sourceCollectionForBuffer = sourceCollection;
-    let convertBackToMercator = false;
-
-    // If coordinates look projected (meters), convert to geographic before Turf buffer.
-    if (!sourceIsGeographic) {
-      convertBackToMercator = true;
-      if (typeof turf.toWgs84 === 'function') {
-        sourceCollectionForBuffer = turf.toWgs84(sourceCollection);
-      } else {
-        sourceCollectionForBuffer = reprojectGeoJSON(sourceCollection, 'EPSG:3857', 'EPSG:4326');
-      }
-    }
+    // Layer geometry is stored as longitude/latitude, which is what Turf
+    // expects. Convert only if stray Web Mercator metres are found.
+    const sourceCollectionForBuffer = isLikelyGeographic(sourceCollection)
+      ? sourceCollection
+      : reprojectGeoJSON(sourceCollection, 'EPSG:3857', DATA_CRS);
 
     const bufferedFeatures4326 = [];
 
@@ -2623,19 +2605,10 @@ function initializeNexaMapApp() {
       return;
     }
 
-    let bufferedOutput = {
+    const bufferedOutput = {
       type: 'FeatureCollection',
       features: bufferedFeatures4326,
     };
-
-    // Preserve source coordinate space only if source was projected.
-    if (convertBackToMercator) {
-      if (typeof turf.toMercator === 'function') {
-        bufferedOutput = turf.toMercator(bufferedOutput);
-      } else {
-        bufferedOutput = reprojectGeoJSON(bufferedOutput, 'EPSG:4326', 'EPSG:3857');
-      }
-    }
 
     const activeEntry = getActiveLayerEntry();
     const sourceName = (activeEntry && activeEntry.name) ? activeEntry.name : 'Selection';
@@ -3857,6 +3830,10 @@ function initializeNexaMapApp() {
   function activateEditingSessionForEntry(entry, options = {}) {
     const { silent = false } = options;
     if (!entry || !entry.id) return false;
+    if (entry.sourceType === 'arcgis-rest') {
+      if (!silent) alert('ArcGIS REST layers are read-only. Export the features to a GeoJSON layer to edit them.');
+      return false;
+    }
     if (editingSessionActive && editingSessionLayerId && editingSessionLayerId !== entry.id) {
       stopEditMode();
     }
@@ -4358,10 +4335,9 @@ function initializeNexaMapApp() {
       alert('No layer available to open attributes');
       return;
     }
-    if (!isEditingLayer(entry.id)) activateEditingSessionForEntry(entry, { silent: true });
-    if (!isEditingLayer(entry.id)) return;
+    // Viewing attributes is read-only; editing them needs an editing session
+    // (Start Editing or Update Attributes).
     openAttributesPanelForEntry(entry);
-    console.log('Attributes panel opened');
   }
 
   function openAttributeUpdater() {
@@ -4408,7 +4384,7 @@ function initializeNexaMapApp() {
         alert('Please browse and select a file first');
         return;
       }
-      let selectedCRS = document.getElementById('dialog-file-crs').value || 'EPSG:3857';
+      let selectedCRS = document.getElementById('dialog-file-crs').value || DATA_CRS;
       let swapCoords = document.getElementById('dialog-file-swap-coords').checked;
       
       // Handle special axis order case
@@ -4426,34 +4402,22 @@ function initializeNexaMapApp() {
         const parsed = loadedFile.geojson;
         const preferredName = (document.getElementById('dialog-file-layer-name').value || '').trim();
         const finalLayerName = preferredName || getFileBaseName(filePath);
-        
-        // Log original coordinates for debugging
-        if (parsed.features && parsed.features.length > 0) {
-          const firstFeature = parsed.features[0];
-          if (firstFeature.geometry && firstFeature.geometry.coordinates) {
-            console.log('Original first feature coordinates:', firstFeature.geometry.coordinates);
-            console.log('Using CRS:', selectedCRS, '| Swap enabled:', swapCoords);
-          }
+
+        // A CRS declared by the data itself wins over the dialog choice.
+        // Shapefiles are already converted to longitude/latitude by shpjs.
+        const sourceCrs = loadedFile.sourceCrs || crsCore.getDeclaredCrs(parsed) || selectedCRS;
+        const transformed = reprojectGeoJSON(parsed, sourceCrs, DATA_CRS, swapCoords);
+        if (crsCore.hasProjectedCoordinates(transformed)) {
+          alert(`The coordinates are not valid longitude/latitude after converting from ${sourceCrs}. `
+            + 'Choose the coordinate system the file was created in and try again.');
+          return;
         }
-        
+
         hideModal('dialog-file');
         lastGeoJSONLoaded = parsed;
-        lastGeoJSONSourceCRS = loadedFile.sourceCrs || selectedCRS;
-        const transformed = reprojectGeoJSON(parsed, loadedFile.sourceCrs || selectedCRS, 'EPSG:3857', swapCoords);
-        
-        // Log transformed coordinates for debugging
-        if (transformed.features && transformed.features.length > 0) {
-          const firstFeature = transformed.features[0];
-          if (firstFeature.geometry && firstFeature.geometry.coordinates) {
-            console.log('Transformed first feature coordinates:', firstFeature.geometry.coordinates);
-          }
-        }
-        
+        lastGeoJSONSourceCRS = sourceCrs;
         addGeoJSONLayer(transformed, finalLayerName, { sourcePath: loadedFile.sourcePath || filePath });
-        
-        // Log for debugging
-        console.log('File loaded:', { filePath, crs: selectedCRS, swapCoords, numFeatures: parsed.features?.length || 0 });
-        
+
         // Reset for next use
         resetFileDialogState();
       } catch (err) {
@@ -4975,7 +4939,7 @@ async function connectToWarehouse(mode, connStr, crs = 'EPSG:4326') {
       { type: 'Feature', properties: { source: mode, conn: connStr, id: 2 }, geometry: { type: 'Point', coordinates: [10, 10] } },
     ],
   };
-  const transformed = reprojectGeoJSON(sample, crs, 'EPSG:3857');
+  const transformed = reprojectGeoJSON(sample, crs, DATA_CRS);
   addGeoJSONLayer(transformed, `${mode} (${connStr})`);
   alert(`Connected to ${mode} (simulated) — sample layer added`);
 }

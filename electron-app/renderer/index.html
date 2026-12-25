@@ -402,8 +402,8 @@
           <input id="dialog-file-layer-name" placeholder="If blank, file name will be used" style="width:100%;margin:10px 0;" />
           <label style="font-size:12px;color:#ccc;display:block;margin:12px 0 4px;">Source Coordinate System:</label>
           <select id="dialog-file-crs" style="width:100%;margin:10px 0;">
-            <option value="EPSG:3857">EPSG:3857 (Web Mercator - Default)</option>
-            <option value="EPSG:4326">EPSG:4326 (WGS 84 - Lon/Lat)</option>
+            <option value="EPSG:4326" selected>EPSG:4326 (WGS 84 lon/lat - GeoJSON default)</option>
+            <option value="EPSG:3857">EPSG:3857 (Web Mercator, metres)</option>
             <option value="EPSG:4326-latlon">EPSG:4326 Axis Order (Lat/Lon)</option>
             <option value="EPSG:2154">EPSG:2154 (French Lambert 93)</option>
             <option value="EPSG:32633">EPSG:32633 (UTM Zone 33N)</option>
@@ -526,6 +526,7 @@
     <script src="../../shared/platform/desktop-platform.js"></script>
     <script src="../../shared/platform/web-platform.js"></script>
     <script src="../../shared/core/app-state.js"></script>
+    <script src="../../shared/core/crs.js"></script>
     <script src="../../shared/core/map-runtime.js"></script>
     <script src="../../shared/core/file-import.js"></script>
     <script src="../../shared/core/project-io.js"></script>

@@ -20,6 +20,7 @@
 - [CONTRIBUTING.md](../CONTRIBUTING.md): how to contribute
 - [ARCHITECTURE.md](ARCHITECTURE.md): how the code is organized
 - [RELEASE_PIPELINE.md](RELEASE_PIPELINE.md): how releases are built
+- [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md): testing a release candidate before tagging
 - [ROADMAP.md](ROADMAP.md): planned work
 - [OPEN_SOURCE_ISSUES.md](OPEN_SOURCE_ISSUES.md): starter issues
 - [GOVERNANCE.md](../GOVERNANCE.md), [MAINTAINERS.md](../MAINTAINERS.md),

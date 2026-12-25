@@ -43,6 +43,8 @@ First public preview of NexaMap, an open-source GIS viewer for the desktop
 - **Developer preview**: a Node.js library for Snowflake, Databricks and
   Apache Iceberg REST catalogs in `server-api/connectors/cloud-data/`. It is
   not connected to the app yet.
+- **Sample data**: small GeoJSON and shapefile files in `samples/` for
+  trying the app.
 
 ### Security
 

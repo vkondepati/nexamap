@@ -1,0 +1,50 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:EPSG::2154"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME": "Paris"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          652469.02,
+          6862035.26
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME": "Lyon"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          842666.66,
+          6519924.37
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME": "Marseille"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          892390.22,
+          6247035.26
+        ]
+      }
+    }
+  ]
+}

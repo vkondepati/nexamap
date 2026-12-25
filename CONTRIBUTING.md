@@ -1,6 +1,6 @@
 # Contributing to NexaMap
 
-Thank you for your interest in contributing to NexaMap — an open-source desktop GIS project focused on accessibility, performance, and extensibility. This document explains how to contribute, report issues, propose features, and the workflow we follow.
+Thank you for your interest in contributing to NexaMap — an open-source GIS viewer for the desktop and the browser. This document explains how to contribute, report issues, propose features, and the workflow we follow.
 
 ---
 
@@ -18,9 +18,13 @@ Thank you for your interest in contributing to NexaMap — an open-source deskto
 1. Fork the repository and clone your fork:
 
 ```bash
-git clone https://github.com/your-username/gis-map-viewer.git
-cd gis-map-viewer
+git clone https://github.com/<your-username>/nexamap.git
+cd nexamap
 ```
+
+   Then install dependencies and run the app as described in
+   [docs/INSTALLATION.md](docs/INSTALLATION.md), and read
+   [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is organized.
 
 2. Create a feature branch from `main`:
 
@@ -66,22 +70,21 @@ Please follow the project's `CODE_OF_CONDUCT.md`. Be kind and respectful during 
 
 ## Branching & workflow
 
-- `main`: stable production-ready code
-- `develop` (optional): active development integration
+- `main`: the latest reviewed code; releases are tagged from it
 - Feature branches: `feat/<short-description>`
 - Bugfix branches: `fix/<short-description>`
-- Release branches: `release/vX.Y.Z`
+- Documentation branches: `docs/<short-description>`
 
-Pull Requests should target `main` (or `develop` if present). Include a clear description, motivation, and link to any relevant issue.
+Pull Requests should target `main`. Include a clear description, motivation, and link to any relevant issue.
 
 ---
 
 ## Pull request checklist
 
-- [ ] Followed project coding style and lint rules
+- [ ] Matched the style of the surrounding code
 - [ ] Tests added or updated (unit/integration)
 - [ ] Documentation updated if behavior changes
-- [ ] `CHANGELOG.md` updated with short note (if necessary)
+- [ ] `CHANGELOG.md` updated under **Unreleased** for user-visible changes
 - [ ] CI passes
 
 Use the PR template when opening a pull request.
@@ -90,16 +93,18 @@ Use the PR template when opening a pull request.
 
 ## Code style & tooling
 
-- JavaScript/TypeScript: ESLint + Prettier (project config)
-- Python: Black + Flake8 (if applicable)
-- Run linters locally before committing.
-
-Example commands:
+- The code is plain JavaScript (no TypeScript or build step for app code).
+- No linter or formatter is configured yet: match the style of the
+  surrounding code (two-space indentation, semicolons, single quotes).
+- Run the tests before committing:
 
 ```bash
-npm run lint
+npm install
 npm test
 ```
+
+CI runs the tests, a desktop packaging check and a web build on every pull
+request.
 
 ---
 
@@ -108,7 +113,7 @@ npm test
 We use Conventional Commits. Examples:
 
 - `fix(parser): handle null geometries`
-- `feat(api): add ST_Buffer helper`
+- `feat(editing): snap to vertices`
 - `docs: update CONTRIBUTING.md`
 - `chore: bump dependencies`
 
@@ -118,8 +123,10 @@ Good commit messages help with changelog generation.
 
 ## Tests
 
-- Add unit tests for new logic and regression tests for fixes.
-- Aim for coverage where reasonable; maintainers will review test scope.
+- Add unit tests for new logic and regression tests for fixes. Tests live in
+  `tests/` and use Node's built-in test runner (`node --test`).
+- Logic that can run outside the browser is easiest to test when it lives in
+  `shared/` and exports through `module.exports`.
 
 Run tests locally:
 
@@ -131,8 +138,10 @@ npm test
 
 ## Documentation
 
-- Update `docs/` for new features or user-facing changes.
-- Add examples in `/docs/examples` when adding new API features.
+- Update `docs/` for new features or user-facing changes (the user guide is
+  [docs/USAGE.md](docs/USAGE.md)).
+- Only document what works in the code you are submitting; put plans in
+  [docs/ROADMAP.md](docs/ROADMAP.md) or `docs/design/`.
 
 ---
 

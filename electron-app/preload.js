@@ -16,7 +16,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   listDirectory: (folderPath) => ipcRenderer.invoke('fs:listDirectory', { folderPath }),
   createFolder: (folderPath, name) => ipcRenderer.invoke('fs:createFolder', { folderPath, name }),
   createGeoJSONFile: (folderPath, name, columns, targetCrs) => ipcRenderer.invoke('fs:createGeoJSONFile', { folderPath, name, columns, targetCrs }),
-  createKMLFile: (folderPath, name, columns, targetCrs) => ipcRenderer.invoke('fs:createKMLFile', { folderPath, name, columns, targetCrs }),
   createAttributesFile: (folderPath, name, columns) => ipcRenderer.invoke('fs:createAttributesFile', { folderPath, name, columns }),
   deletePath: (targetPath) => ipcRenderer.invoke('fs:deletePath', { targetPath }),
   askMapAssistant: (payload) => ipcRenderer.invoke('ai:mapAssistantAsk', payload),

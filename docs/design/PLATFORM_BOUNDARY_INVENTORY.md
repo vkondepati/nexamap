@@ -1,5 +1,9 @@
 # Platform Boundary Inventory
 
+> **Design document (completed).** This inventory was the first step of the
+> web version. The resulting interface is defined in
+> [shared/platform/platform-types.js](../../shared/platform/platform-types.js).
+
 This inventory captures the Electron-only interactions found in
 `electron-app/renderer/renderer.js` before the platform adapter refactor.
 

@@ -1,367 +1,124 @@
-# Usage Guide
-
-Quick start and common workflows for using NexaMap.
-
-## Table of Contents
-
-- [Quick Start](#quick-start)
-- [Opening Data](#opening-data)
-- [Basic Operations](#basic-operations)
-- [Common Workflows](#common-workflows)
-- [Keyboard Shortcuts](#keyboard-shortcuts)
-- [Tips and Tricks](#tips-and-tricks)
-
-## Quick Start
-
-### First Launch
-
-1. **Launch the application**
-2. Welcome screen appears
-3. **Create New Project** or **Open Recent**
-4. Give your project a name
-5. Configure default coordinate system (default: WGS 84)
-6. Click **Create**
-
-### Load Your First Dataset
-
-1. **File** → **Open Data Layer**
-2. Browse to your data file (.shp, .geojson, .csv, etc.)
-3. Click **Open**
-4. Configure import if needed:
-   - Select coordinate system
-   - Map CSV columns (for CSV files)
-   - Choose geometry column
-5. Click **Import**
-6. Layer appears on map!
-
-### Explore the Map
-
-- **Zoom**: Scroll wheel or toolbar buttons
-- **Pan**: Click and drag on map
-- **Identify**: Click "I" button, then click features
-- **Select**: Click "S" button, then click/drag to select
-
-## Opening Data
-
-### From File System
-
-**Supported Formats**:
+# User Guide
+
+This guide describes NexaMap 0.9 (beta). The desktop and web apps share the
+same interface; differences are noted where they apply.
 
-- Shapefiles (.shp with .shx, .dbf)
-- GeoJSON (.geojson, .json)
-- CSV files (.csv, .txt)
-- KML/KMZ files
-- GeoPackage (.gpkg)
+## The window
 
-**Steps**:
+- **Toolbar** (top): Connect, Navigate, Select, Edit, Analysis, Layers,
+  basemap picker and Print.
+- **Layers panel** (left): the loaded layers. The highlighted layer is the
+  *active layer*, which selection, editing and analysis tools work on.
+  Right-click a layer for Open Attributes, labels, Rename and Remove.
+- **Workspace explorer** (desktop): browse a folder of your choice and create
+  folders, empty GeoJSON files or CSV attribute files in it.
+- **Attribute table** (bottom): opens for the active layer.
+- **AI** button (bottom right): the map assistant.
+- **File menu** (desktop menu bar; Project menu in the web app): Open, Create,
+  Close, Save and Save As project.
 
-```
-File → Open Data Layer
-↓
-Browse and select file
-↓
-Configure import settings
-↓
-Click Open
-```
+## Adding data
 
-### From Web Services
+**Connect → Open File** opens GeoJSON files and shapefiles (a `.zip`, or a
+`.shp` next to its `.dbf`, `.shx` and `.prj` files).
 
-**Steps**:
+- Choose the file's **source coordinate system**. GeoJSON is normally
+  EPSG:4326 (the default). If the file declares its coordinate system, that
+  declaration is used instead. Shapefiles are converted using their `.prj`.
+- Choose **EPSG:4326 Axis Order (Lat/Lon)** or tick **swap coordinates** if
+  the file stores latitude before longitude.
+- If the converted coordinates are not valid longitude/latitude, NexaMap does
+  not add the layer and asks you to pick the right coordinate system.
 
-```
-File → Add Web Layer
-↓
-Select service type (WMS, WFS, WMTS, etc.)
-↓
-Enter service URL
-↓
-Select layers
-↓
-Configure parameters
-↓
-Click Add to Map
-```
+**Connect → ArcGIS REST Service** adds a layer from a URL ending in
+`/MapServer/<n>` or `/FeatureServer/<n>`. ArcGIS layers are read-only; click a
+feature to see its attributes.
 
-### From Data Warehouse
+Supported formats and coordinate systems are listed in
+[SUPPORTED_FORMATS.md](SUPPORTED_FORMATS.md).
 
-**Steps**:
+## Navigating
 
-```
-File → Add Data Warehouse Layer
-↓
-Select source (DuckDB, Snowflake, Databricks, Iceberg)
-↓
-Enter connection details
-↓
-Write or select SQL query
-↓
-Click Load
-```
+Drag to pan and scroll to zoom, or use **Navigate**: Zoom In, Zoom Out, Pan
+and Zoom to Select (zoom to the selected features). Change the background map
+with the basemap picker: OpenStreetMap, Carto Positron, Carto Dark Matter or
+Esri World Imagery.
 
-See [DATA_WAREHOUSES.md](DATA_WAREHOUSES.md) for detailed instructions.
+## Layers
 
-## Basic Operations
+- Toggle visibility with the checkbox next to each layer.
+- **Layers → Set Draw Order** changes which layers draw on top.
+- **Layers → Create Layer** adds an empty point, line or polygon layer.
+- **Layers → Save Layers** saves every layer with unsaved edits to its own
+  file (asking where to save layers that have no GeoJSON file yet).
+- **Layers → Load Layers** loads a GeoJSON file as a layer.
 
-### Map Navigation
+### Symbology and labels
 
-| Action            | How                                      |
-| ----------------- | ---------------------------------------- |
-| Zoom In           | Scroll up OR Click + button OR Press +   |
-| Zoom Out          | Scroll down OR Click - button OR Press - |
-| Pan               | Click+Drag OR Arrow keys                 |
-| Fit All           | Click Fit button OR Menu: View → Fit All |
-| Zoom to Selection | Selected features OR Toolbar button      |
+Click a layer's colour swatch in the layers panel to open its symbology
+editor: colour, size, marker shape, line width and style, fill colour and
+opacity (not available for ArcGIS layers). To label
+features, right-click the layer, choose **Set Label Field** and pick an
+attribute; you can toggle or clear labels from the same menu.
 
-### Identifying Features
+## Selecting features
 
-1. Click **Identify** button (or press I)
-2. Click a feature on the map
-3. **Feature Info Panel** shows:
-   - Geometry type
-   - All attributes
-   - Spatial coordinates
-4. Double-click attribute to edit (if editing enabled)
+**Select** offers By Click, Rectangle, By Polygon and By Line (double-click to
+finish a polygon or line), plus Clear Selection. Selected features are
+highlighted on the map and in the attribute table, and the status bar shows
+how many features are selected in the active layer.
 
-### Selecting Features
+## Attributes
 
-**Single Selection**:
+Right-click a layer → **Open Attributes**, or **Edit → Open Attributes**, to
+open the attribute table. Viewing is read-only; to change values, start an
+editing session (see [EDITING.md](EDITING.md)). From the table you can:
 
-1. Click feature directly
-2. Feature highlights
-3. Selection appears in Layers panel
+- **Export CSV** the attributes.
+- **Print Table**.
+- **BI Reports**: draw a bar, line or pie chart of a column (count, or the sum
+  of a numeric column, by category).
 
-**Rectangle Selection**:
+## Analysis
 
-1. Click **Rectangle Select** tool
-2. Click and drag to define area
-3. All features in area select
+- **Analysis → Buffer**: create a new layer with buffers around the selected
+  features (or all features of the active layer), at a distance in meters,
+  kilometers, miles or feet.
+- **Analysis → Spatial Relationships**: select features of a target layer
+  that intersect, contain, are within, touch, or share a boundary with
+  features of a polygon source layer, and copy chosen target attributes into a
+  new result layer.
 
-**Attribute Query**:
+## Projects
 
-1. Right-click layer
-2. Select "Query Layer"
-3. Enter WHERE clause: `population > 100000`
-4. Click Execute
+A project saves the whole workspace: layers (with their data), symbology,
+labels, draw order, basemap and map position. Use the File menu (desktop) or
+Project menu (web) to create, open, save or close projects. Desktop projects
+are `.prj` files; the web app downloads and uploads them.
 
-**Clear Selection**:
+## Printing and PDF export
 
-- Edit → Clear Selection
-- Or click "Clear" in Layers panel
+**Print** opens the print settings: title, page size and orientation, and
+whether to include a legend, north arrow, scale bar and the attribute table. **Generate PDF** saves a
+PDF on the desktop, or opens the browser's print dialog in the web app.
 
-### Layer Management
+## Map assistant
 
-**Add Layer**:
+The **AI** button opens a chat that answers questions about the loaded
+layers, selection and map extent. It sends a summary of the map, including
+feature attributes, to OpenAI.
 
-```
-File → Open Data Layer
-```
+- Desktop: set `OPENAI_API_KEY` in your environment or in a `.env` file in
+  the repository root or `electron-app/`.
+- Web: the server administrator sets `OPENAI_API_KEY` for the API server;
+  you must be signed in to use the assistant.
 
-**Remove Layer**:
+## Signing in (web app)
 
-```
-Right-click layer → Remove Layer
-```
+The web app has local email/password accounts, and Google or LinkedIn sign-in
+when the server administrator enables them. Signing in is needed only for the
+map assistant.
 
-**Change Order**:
+## Problems
 
-```
-Drag layer up/down in Layers panel
-```
-
-**Toggle Visibility**:
-
-```
-Click eye icon next to layer name
-```
-
-**Style Layer**:
-
-```
-Right-click layer → Properties → Symbology
-```
-
-## Common Workflows
-
-### Viewing Satellite Imagery with Features
-
-1. Add basemap:
-   - File → Add Web Layer → XYZ Tiles
-   - Enter: `https://tile.openstreetmap.org/{z}/{x}/{y}.png`
-   - Click Add
-
-2. Load your vector data:
-   - File → Open Data Layer
-   - Select your GeoJSON file
-   - Click Open
-
-3. Adjust layer transparency:
-   - Right-click feature layer → Properties
-   - Set Opacity to 70%
-
-### Querying Data Warehouse
-
-1. File → Add Data Warehouse Layer → [Platform]
-2. Enter connection details
-3. Write query:
-   ```sql
-   SELECT name, population, ST_ASGEOJSON(geom)
-   FROM cities
-   WHERE country = 'USA'
-   ```
-4. Click Load
-
-### Creating a Styled Map
-
-1. **Load your data** - Open layer
-2. **Style the layer**:
-   - Right-click → Properties
-   - Go to "Symbology" tab
-   - Choose styling type (single, classified, graduated)
-3. **Add labels**:
-   - Go to "Labels" tab
-   - Enable labels
-   - Choose which column to display
-4. **Add title and legend**:
-   - File → Export → Save as Image
-
-### Analyzing Spatial Relationships
-
-1. **Load multiple layers** - Add layers to analyze
-2. **Select features** - Use query or selection tool
-3. **Run analysis**:
-   - Menu: Analysis → [Operation]
-   - Buffer, Intersection, Union, etc.
-4. **Review results** - New layer created with output
-
-### Editing Survey Data
-
-1. **Create new layer** - File → New Layer
-2. **Enable Edit Mode** - Right-click layer → Edit
-3. **Create features** - Point, line, polygon tools
-4. **Add attributes** - Fill in feature data
-5. **Validate** - Edit → Validate Geometries
-6. **Save** - File → Save Project
-
-## Keyboard Shortcuts
-
-### Navigation
-
-- `+` / `=` - Zoom in
-- `-` - Zoom out
-- Arrow keys - Pan
-- `Ctrl+F` - Fit to extent
-
-### Tools
-
-- `I` - Identify tool
-- `S` - Select tool
-- `M` - Measure tool
-- `P` - Create point
-- `L` - Create line
-- `G` - Create polygon
-- `E` - Edit feature
-
-### Editing
-
-- `Ctrl+Z` - Undo
-- `Ctrl+Y` - Redo
-- `Delete` - Delete selected feature
-- `Ctrl+C` - Copy feature
-- `Ctrl+V` - Paste feature
-
-### Files
-
-- `Ctrl+O` - Open file
-- `Ctrl+S` - Save project
-- `Ctrl+N` - New project
-- `Ctrl+E` - Enable edit mode
-
-### Help
-
-- `F1` - Show help
-
-## Tips and Tricks
-
-### Performance
-
-**For Large Files**:
-
-1. Convert to GeoPackage format (faster)
-2. Enable simplification: Edit → Preferences → Performance
-3. Hide unnecessary layers
-4. Limit features visible: Edit → Preferences
-
-**For Web Services**:
-
-1. Add spatial filter to WFS queries
-2. Use smaller zoom levels initially
-3. Cache tiles locally
-4. Use WMTS instead of WMS when available
-
-### Data Validation
-
-**Before Publishing**:
-
-1. Edit → Validate Geometries
-2. Check for self-intersections
-3. Verify attribute values
-4. Test with sample data
-
-**Export for Sharing**:
-
-1. Right-click layer
-2. Select "Export"
-3. Choose format (Shapefile, GeoJSON, GeoPackage)
-4. Save with meaningful name
-
-### Efficient Workflows
-
-**Template Projects**:
-
-1. Create project with basemaps configured
-2. Save as template
-3. Reuse for new projects
-
-**Saved Queries**:
-
-1. Create frequently-used SQL queries
-2. Save as snippets
-3. Reuse for analysis
-
-**Custom Styles**:
-
-1. Style a layer
-2. Save style configuration
-3. Apply to other similar layers
-
-### Troubleshooting
-
-**Data Won't Load**:
-
-- Check file format and encoding
-- Verify CRS is correct
-- Look at error message for clues
-- See [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
-
-**Slow Performance**:
-
-- Hide unnecessary layers
-- Enable simplification
-- Use smaller dataset
-- Check system resources
-
-**Features Appear in Wrong Location**:
-
-- Verify CRS setting
-- Check coordinate order
-- Ensure lat/long are correct
-
----
-
-For more detailed guidance, see other documentation files:
-
-- [FEATURES.md](FEATURES.md) - All available features
-- [EDITING.md](EDITING.md) - Feature creation and editing
-- [DATA_WAREHOUSES.md](DATA_WAREHOUSES.md) - Data warehouse queries
-- [TROUBLESHOOTING.md](TROUBLESHOOTING.md) - Problem solving
+See [TROUBLESHOOTING.md](TROUBLESHOOTING.md).

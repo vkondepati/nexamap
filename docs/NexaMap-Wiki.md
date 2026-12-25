@@ -8,7 +8,7 @@ NexaMap is an open-source GIS platform focused on accessible geospatial learning
 
 # 🌍 Vision
 
-The mission of NexaMap is to democratize GIS education and spatial technology by creating a lightweight, offline-first, AI-ready GIS ecosystem.
+The mission of NexaMap is to democratize GIS education and spatial technology by creating a lightweight, AI-ready GIS ecosystem.
 
 We aim to make geospatial learning accessible for:
 
@@ -34,36 +34,39 @@ We aim to make geospatial learning accessible for:
 ## 📊 Spatial Analysis
 
 - Buffer analysis
-- Distance calculations
-- Spatial overlays
-- Geometry editing
-- Intersection operations
+- Select by location (intersects, contains, within, touches, shared boundary)
+- Geometry and attribute editing
+
+Overlay tools (intersection, union) and measurement are on the
+[roadmap](ROADMAP.md).
 
 ## 📂 Data Format Support
 
-Supported formats include:
+Supported today:
 
 - GeoJSON
 - Shapefile
-- KML
-- GeoPackage
-- CSV
-- MBTiles
+- ArcGIS REST MapServer and FeatureServer layers
+
+KML, GeoPackage and CSV point import are planned. See
+[SUPPORTED_FORMATS.md](SUPPORTED_FORMATS.md).
 
 ## ☁️ Modern Data Integrations
 
-NexaMap integrates with modern cloud-native data platforms:
+An experimental connector library for these platforms is included in
+`server-api/connectors/cloud-data/` but is not yet connected to the app:
 
-- DuckDB
 - Snowflake
 - Databricks
-- Apache Iceberg
+- Apache Iceberg (REST catalog)
 
 ## 🤖 AI-Ready Architecture
 
+Available now: a map assistant chat that answers questions about the loaded
+layers (OpenAI, with your own API key).
+
 Planned GeoAI capabilities include:
 
-- AI GIS assistants
 - Natural language spatial queries
 - Agentic GIS workflows
 - AI-assisted spatial analysis
@@ -74,11 +77,10 @@ Planned GeoAI capabilities include:
 
 NexaMap uses a modular architecture built with:
 
-- Electron
-- React
-- TypeScript
-- Shared GIS rendering engine
-- Web and desktop adapters
+- Electron (desktop) and a Vite-served web app
+- Plain JavaScript with Leaflet, Turf, proj4js and Esri Leaflet
+- Shared map code with web and desktop platform adapters
+- A small Node.js API server for the web app
 
 The architecture is designed for extensibility and future plugin support.
 
@@ -135,7 +137,7 @@ Ways to contribute:
 # 🔗 Links
 
 ## GitHub Repository
-https://github.com/vkondepati/gis-map-viewer
+https://github.com/vkondepati/nexamap
 
 ## Demo Video
 https://www.youtube.com/watch?v=xeQJm8oYbys

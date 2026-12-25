@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run tests
+        run: npm test
+
+  desktop-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: electron-app/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+        working-directory: electron-app
+      - name: Package (unpacked)
+        run: npm run pack
+        working-directory: electron-app
+      - name: Check packaged files
+        run: |
+          test -f electron-app/dist/linux-unpacked/resources/shared/core/crs.js
+          test -f electron-app/dist/linux-unpacked/resources/app.asar
+
+  web-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web-app/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+        working-directory: web-app
+      - name: Build
+        run: npm run web:build
+      - name: Check build output
+        run: |
+          test -f dist/web/web-app/index.html
+          test -f dist/web/electron-app/renderer/renderer.js
+          test -f dist/web/web-app/node_modules/leaflet/dist/leaflet.js

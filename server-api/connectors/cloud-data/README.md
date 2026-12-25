@@ -1,5 +1,9 @@
 # NexaMap Cloud Data Connectors
 
+> **Status: experimental developer preview.** This library is not yet
+> connected to the NexaMap app or to any API route; the app cannot query these
+> services in 0.9. See the [roadmap](../../../docs/ROADMAP.md).
+
 This module provides dependency-free Node.js connectors for Snowflake, Databricks SQL Warehouses, and Apache Iceberg REST catalogs. The connectors use the built-in `fetch` API available in Node.js 18 and later.
 
 Credentials must stay in the server process. Do not expose access tokens to the browser or commit them to source control.

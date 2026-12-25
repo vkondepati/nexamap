@@ -1,34 +1,35 @@
 # Documentation Index
 
-## Getting Started
+## Using NexaMap
 
-- [README.md](../README.md): Project overview and quick start
-- [INSTALLATION.md](INSTALLATION.md): Desktop and web installation / local run instructions
-- [USAGE.md](USAGE.md): End-user workflows
-- [WEB_VERSION_PLAN.md](WEB_VERSION_PLAN.md): Shared desktop/web migration and architecture plan
+- [README.md](../README.md): overview and quick start
+- [INSTALLATION.md](INSTALLATION.md): installers, running from source, building
+- [USAGE.md](USAGE.md): user guide
+- [EDITING.md](EDITING.md): editing features and attributes
+- [SUPPORTED_FORMATS.md](SUPPORTED_FORMATS.md): data formats and coordinate systems
+- [CONFIGURATION.md](CONFIGURATION.md): environment variables
+- [TROUBLESHOOTING.md](TROUBLESHOOTING.md): common problems
+- [CHANGELOG.md](../CHANGELOG.md): what each release contains
 
-## User Documentation
+## Running a server
 
-- [FEATURES.md](FEATURES.md)
-- [EDITING.md](EDITING.md)
-- [CONFIGURATION.md](CONFIGURATION.md)
-- [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
-- [SUPPORTED_FORMATS.md](SUPPORTED_FORMATS.md)
-- [DATA_WAREHOUSES.md](DATA_WAREHOUSES.md)
-- [CRS_SUPPORT.md](CRS_SUPPORT.md)
+- [DEPLOYMENT.md](DEPLOYMENT.md): deploying the web app and API
 
-## Developer Documentation
+## Contributing and maintaining
 
-- [API.md](API.md)
-- [ARCHITECTURE.md](ARCHITECTURE.md)
-- [CONTRIBUTING.md](CONTRIBUTING.md)
-- [RELEASE_PIPELINE.md](RELEASE_PIPELINE.md)
-- [ROADMAP.md](ROADMAP.md)
+- [CONTRIBUTING.md](../CONTRIBUTING.md): how to contribute
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the code is organized
+- [RELEASE_PIPELINE.md](RELEASE_PIPELINE.md): how releases are built
+- [ROADMAP.md](ROADMAP.md): planned work
+- [OPEN_SOURCE_ISSUES.md](OPEN_SOURCE_ISSUES.md): starter issues
+- [GOVERNANCE.md](../GOVERNANCE.md), [MAINTAINERS.md](../MAINTAINERS.md),
+  [BRANDING.md](../BRANDING.md)
 
-## Recommended Reading Order
+## Design documents
 
-1. `README.md`
-2. `INSTALLATION.md`
-3. `USAGE.md`
-4. `FEATURES.md`
-5. `RELEASE_PIPELINE.md` (for maintainers)
+Plans and records of past design work. They describe intentions, not
+necessarily the current code.
+
+- [design/WEB_VERSION_PLAN.md](design/WEB_VERSION_PLAN.md)
+- [design/MAP_CHAT_CONTEXT_MEMORY_IMPLEMENTATION_PLAN.md](design/MAP_CHAT_CONTEXT_MEMORY_IMPLEMENTATION_PLAN.md)
+- [design/PLATFORM_BOUNDARY_INVENTORY.md](design/PLATFORM_BOUNDARY_INVENTORY.md)

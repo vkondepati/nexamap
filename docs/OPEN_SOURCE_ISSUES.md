@@ -11,7 +11,7 @@ Maintainers can copy each issue into GitHub and add labels/milestones as needed.
 
 ---
 
-## P0 (Version 1.0 completion)
+## P0 (toward 1.0)
 
 ### Issue 1: Build a release-candidate QA matrix
 
@@ -23,7 +23,7 @@ There is no standardized RC test matrix across Windows, macOS, and Linux.
 **Scope**
 - Create a manual/automated test checklist for install, startup, layer loading, editing, and export.
 - Add platform-specific notes and known limitations.
-- Store matrix in `docs/` and link from `docs/CONTRIBUTING.md`.
+- Store matrix in `docs/` and link from `CONTRIBUTING.md`.
 
 **Acceptance criteria**
 - QA matrix exists and is reproducible by non-maintainers.
@@ -55,21 +55,23 @@ Performance goals are listed in the roadmap but not measured consistently.
 
 ---
 
-### Issue 3: API surface audit and stabilization plan
+### Issue 3: Decide on and document extension interfaces
 
-**Roadmap tie-in**: API stabilization
+**Roadmap tie-in**: Plugin interface
 
 **Problem**
-Public APIs are not versioned/documented with stability guarantees.
+NexaMap has no public JavaScript API yet. The interfaces that exist are
+internal: the platform adapter (`shared/platform/platform-types.js`), the
+`window.NexaMapCore` modules and the server HTTP routes.
 
 **Scope**
-- Inventory current public API methods/events.
-- Mark each as stable, experimental, or internal.
-- Propose deprecation/versioning policy in `docs/API.md`.
+- Inventory these interfaces and mark each as internal or candidate-public.
+- Propose what a first public API (or plugin interface) should expose, and a
+  versioning policy for it.
 
 **Acceptance criteria**
-- API inventory table exists in docs.
-- Stability policy approved by maintainers.
+- Inventory and proposal published in `docs/design/`.
+- Direction agreed by maintainers.
 
 **Suggested labels**
 `api`, `documentation`, `governance`
@@ -97,7 +99,7 @@ Several docs exist, but contributor onboarding and feature walkthrough depth is 
 
 ---
 
-## P1 (Version 1.1 planned features)
+## P1 (after 1.0)
 
 ### Issue 5: Draft plugin system architecture RFC
 
@@ -204,7 +206,7 @@ Advanced spatial analysis roadmap includes heat maps but no initial implementati
 
 ---
 
-## P2 (Version 1.2 and later groundwork)
+## P2 (later groundwork)
 
 ### Issue 10: Design proposal for time-series animation UI
 
@@ -271,20 +273,6 @@ Offline mode is a major feature without a validated storage/sync approach.
 
 ## Cross-cutting contributor issues
 
-### Issue 13: Replace placeholder repository/org values across docs
-
-**Problem**
-Placeholder strings (for example `yourusername`, `yourserver`) still appear in docs and scripts.
-
-**Scope**
-- Find and replace placeholders with canonical project values.
-- Verify badges and links in `README.md` and docs index.
-
-**Acceptance criteria**
-- No placeholder org/repo tokens remain in maintained docs.
-
-**Suggested labels**
-`good first issue`, `documentation`
 
 ---
 

@@ -497,15 +497,6 @@ handleTrusted('fs:listDirectory', async (event, { folderPath }) => {
   }
 });
 
-function escapeXml(value) {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
 function sanitizeBaseName(input, fallback = 'new_item') {
   const raw = String(input || '').trim();
   const safe = raw.replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, ' ');
@@ -544,38 +535,6 @@ handleTrusted('fs:createGeoJSONFile', async (event, { folderPath, name, columns,
       schema: { columns: sanitizedColumns },
       features: [],
     }, null, 2);
-    fs.writeFileSync(full, content, 'utf8');
-    return { ok: true, path: full };
-  } catch (err) {
-    return { ok: false, error: err.message };
-  }
-});
-
-handleTrusted('fs:createKMLFile', async (event, { folderPath, name, columns, targetCrs }) => {
-  if (!folderPath) return { ok: false, error: 'Missing folder path' };
-  if (!pathGrants.isInGrantedFolder(folderPath)) return { ok: false, error: 'Folder access not granted. Choose the folder again.' };
-  try {
-    const base = sanitizeBaseName(name, 'new_layer');
-    const filename = base.toLowerCase().endsWith('.kml') ? base : `${base}.kml`;
-    const full = path.join(folderPath, filename);
-    if (fs.existsSync(full)) return { ok: false, error: 'File already exists' };
-    const sanitizedColumns = Array.isArray(columns)
-      ? columns.map((c) => String(c || '').trim()).filter((c) => c.length > 0)
-      : [];
-    const schemaFields = sanitizedColumns
-      .map((col) => `      <SimpleField name="${escapeXml(col)}" type="string"></SimpleField>`)
-      .join('\n');
-    const content = `<?xml version="1.0" encoding="UTF-8"?>
-<kml xmlns="http://www.opengis.net/kml/2.2">
-  <Document>
-    <name>${escapeXml(base)}</name>
-    <description>Target CRS: ${escapeXml(targetCrs || 'EPSG:4326')}</description>
-    <Schema id="${escapeXml(base)}_schema">
-${schemaFields}
-    </Schema>
-  </Document>
-</kml>
-`;
     fs.writeFileSync(full, content, 'utf8');
     return { ok: true, path: full };
   } catch (err) {

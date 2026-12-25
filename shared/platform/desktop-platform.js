@@ -26,7 +26,6 @@
       listDirectory: typeof api.listDirectory === 'function' ? api.listDirectory.bind(api) : notAvailable('listDirectory'),
       createFolder: typeof api.createFolder === 'function' ? api.createFolder.bind(api) : notAvailable('createFolder'),
       createGeoJSONFile: typeof api.createGeoJSONFile === 'function' ? api.createGeoJSONFile.bind(api) : notAvailable('createGeoJSONFile'),
-      createKMLFile: typeof api.createKMLFile === 'function' ? api.createKMLFile.bind(api) : notAvailable('createKMLFile'),
       createAttributesFile: typeof api.createAttributesFile === 'function' ? api.createAttributesFile.bind(api) : notAvailable('createAttributesFile'),
       deletePath: typeof api.deletePath === 'function' ? api.deletePath.bind(api) : notAvailable('deletePath'),
       saveCurrentWindowPdf: typeof api.saveCurrentWindowPdf === 'function' ? api.saveCurrentWindowPdf.bind(api) : notAvailable('saveCurrentWindowPdf'),

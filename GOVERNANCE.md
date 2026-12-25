@@ -48,7 +48,7 @@ NexaMap follows a lightweight, meritocratic governance model with a Core Maintai
 
 ### Transparency
 
-- Governance decisions, meeting notes, and major proposals are recorded in the `docs/governance/` folder.
+- Governance decisions and major proposals are recorded in GitHub Issues and Discussions.
 
 ### Code of Conduct and Security
 

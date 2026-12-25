@@ -1593,7 +1593,6 @@ function initializeNexaMapApp() {
         const columns = collectCreateFileColumns();
         let res = null;
         if (pendingCreateFileType === 'geojson') res = await appPlatform.createGeoJSONFile(folderPath, name, columns, targetCrs);
-        else if (pendingCreateFileType === 'kml') res = await appPlatform.createKMLFile(folderPath, name, columns, targetCrs);
         else if (pendingCreateFileType === 'attributes') res = await appPlatform.createAttributesFile(folderPath, name, columns);
         if (!res || !res.ok) {
           alert('Create failed: ' + (res && res.error ? res.error : 'Unknown error'));
@@ -2295,18 +2294,10 @@ function initializeNexaMapApp() {
     }
   console.log('=== DOM LOADED ===');
   console.log('All buttons:', {
-    btnDuckdb: document.getElementById('btn-duckdb'),
-    btnSnowflake: document.getElementById('btn-snowflake'),
-    btnDatabricks: document.getElementById('btn-databricks'),
-    btnIceberg: document.getElementById('btn-iceberg'),
   });
   
   console.log('All dialogs:', {
     file: document.getElementById('dialog-file'),
-    duckdb: document.getElementById('dialog-duckdb'),
-    snowflake: document.getElementById('dialog-snowflake'),
-    databricks: document.getElementById('dialog-databricks'),
-    iceberg: document.getElementById('dialog-iceberg'),
     overlay: document.getElementById('modal-overlay'),
   });
 
@@ -2413,11 +2404,7 @@ function initializeNexaMapApp() {
         connectDropdown.style.display = 'none';
         const dialogMap = {
           'file': 'dialog-file',
-          'arcgis-rest': 'dialog-arcgis-rest',
-          'duckdb': 'dialog-duckdb',
-          'snowflake': 'dialog-snowflake',
-          'databricks': 'dialog-databricks',
-          'iceberg': 'dialog-iceberg'
+          'arcgis-rest': 'dialog-arcgis-rest'
         };
         showModal(dialogMap[connType]);
       });
@@ -2911,7 +2898,6 @@ function initializeNexaMapApp() {
     });
   }
 
-  function handleIntersect() { alert('Intersect tool (placeholder)'); }
 
   // Selection tool logic
   const selectedFeatureSet = new Set();
@@ -4482,101 +4468,6 @@ function initializeNexaMapApp() {
     });
   }
 
-  // DuckDB dialog handlers
-  const duckdbOkBtn = document.getElementById('dialog-duckdb-ok');
-  if (duckdbOkBtn) {
-    duckdbOkBtn.addEventListener('click', async () => {
-      const dbPath = document.getElementById('dialog-duckdb-path').value || ':memory:';
-      const crs = document.getElementById('dialog-duckdb-crs').value;
-      hideModal('dialog-duckdb');
-      await connectToWarehouse('duckdb', dbPath, crs);
-    });
-  }
-
-  const duckdbCancelBtn = document.getElementById('dialog-duckdb-cancel');
-  if (duckdbCancelBtn) {
-    duckdbCancelBtn.addEventListener('click', () => {
-      hideModal('dialog-duckdb');
-      document.getElementById('dialog-duckdb-path').value = '';
-    });
-  }
-
-  // Snowflake dialog handlers
-  const snowflakeOkBtn = document.getElementById('dialog-snowflake-ok');
-  if (snowflakeOkBtn) {
-    snowflakeOkBtn.addEventListener('click', async () => {
-      const account = document.getElementById('dialog-snowflake-account').value;
-      const user = document.getElementById('dialog-snowflake-user').value;
-      const password = document.getElementById('dialog-snowflake-password').value;
-      const crs = document.getElementById('dialog-snowflake-crs').value;
-      if (!account || !user) {
-        alert('Please fill in account and user');
-        return;
-      }
-      hideModal('dialog-snowflake');
-      await connectToWarehouse('snowflake', `${account}/${user}`, crs);
-    });
-  }
-
-  const snowflakeCancelBtn = document.getElementById('dialog-snowflake-cancel');
-  if (snowflakeCancelBtn) {
-    snowflakeCancelBtn.addEventListener('click', () => {
-      hideModal('dialog-snowflake');
-      document.getElementById('dialog-snowflake-account').value = '';
-      document.getElementById('dialog-snowflake-user').value = '';
-      document.getElementById('dialog-snowflake-password').value = '';
-    });
-  }
-
-  // Databricks dialog handlers
-  const databricksOkBtn = document.getElementById('dialog-databricks-ok');
-  if (databricksOkBtn) {
-    databricksOkBtn.addEventListener('click', async () => {
-      const host = document.getElementById('dialog-databricks-host').value;
-      const token = document.getElementById('dialog-databricks-token').value;
-      const crs = document.getElementById('dialog-databricks-crs').value;
-      if (!host || !token) {
-        alert('Please fill in host and token');
-        return;
-      }
-      hideModal('dialog-databricks');
-      await connectToWarehouse('databricks', `${host}`, crs);
-    });
-  }
-
-  const databricksCancelBtn = document.getElementById('dialog-databricks-cancel');
-  if (databricksCancelBtn) {
-    databricksCancelBtn.addEventListener('click', () => {
-      hideModal('dialog-databricks');
-      document.getElementById('dialog-databricks-host').value = '';
-      document.getElementById('dialog-databricks-token').value = '';
-    });
-  }
-
-  // Iceberg dialog handlers
-  const icebergOkBtn = document.getElementById('dialog-iceberg-ok');
-  if (icebergOkBtn) {
-    icebergOkBtn.addEventListener('click', async () => {
-      const warehouse = document.getElementById('dialog-iceberg-warehouse').value;
-      const catalog = document.getElementById('dialog-iceberg-catalog').value;
-      const crs = document.getElementById('dialog-iceberg-crs').value;
-      if (!warehouse || !catalog) {
-        alert('Please fill in warehouse and catalog');
-        return;
-      }
-      hideModal('dialog-iceberg');
-      await connectToWarehouse('iceberg', `${warehouse}/${catalog}`, crs);
-    });
-  }
-
-  const icebergCancelBtn = document.getElementById('dialog-iceberg-cancel');
-  if (icebergCancelBtn) {
-    icebergCancelBtn.addEventListener('click', () => {
-      hideModal('dialog-iceberg');
-      document.getElementById('dialog-iceberg-warehouse').value = '';
-      document.getElementById('dialog-iceberg-catalog').value = '';
-    });
-  }
   // wire attribute table buttons
   document.getElementById('apply-attr-btn').addEventListener('click', () => applyAttributeEdits());
   document.getElementById('export-btn').addEventListener('click', () => exportAttributeTableToCsv());
@@ -4929,17 +4820,3 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-async function connectToWarehouse(mode, connStr, crs = 'EPSG:4326') {
-  // Stub connector: in a real app this would open a connection and run a query.
-  // For now simulate by adding a small sample GeoJSON layer with name indicating the source.
-  const sample = {
-    type: 'FeatureCollection',
-    features: [
-      { type: 'Feature', properties: { source: mode, conn: connStr, id: 1 }, geometry: { type: 'Point', coordinates: [0, 0] } },
-      { type: 'Feature', properties: { source: mode, conn: connStr, id: 2 }, geometry: { type: 'Point', coordinates: [10, 10] } },
-    ],
-  };
-  const transformed = reprojectGeoJSON(sample, crs, DATA_CRS);
-  addGeoJSONLayer(transformed, `${mode} (${connStr})`);
-  alert(`Connected to ${mode} (simulated) — sample layer added`);
-}

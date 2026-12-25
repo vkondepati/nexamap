@@ -1,5 +1,12 @@
 # NexaMap Web Version Plan
 
+> **Design document (historical).** This was the plan for adding the web app.
+> Most of it is done: the shared core and platform adapters, the Vite web app
+> and the API server exist, and the web app has accounts (local, Google,
+> LinkedIn). Not built as described: `shared/core/layers.js`, a shared
+> `index.template.html`, `web-app/src/main.js`, and the `apps/` / `packages/`
+> layout. For the current structure see [ARCHITECTURE.md](../ARCHITECTURE.md).
+
 ## Goal
 
 Create a web version of NexaMap without impacting the desktop Electron version.

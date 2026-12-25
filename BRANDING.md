@@ -63,7 +63,5 @@ Accessibility notes: ensure contrast ratios meet WCAG 2.1 AA for text overlays; 
 - `resources/icons/nexamap-icon.svg` — stand-alone icon
 - `resources/icons/nexamap-monochrome.svg` — single color variant
 - `resources/icons/nexamap-favicon.svg` — favicon square
-
----
-
-If you want, I can: generate PNG exports, provide high-contrast variants, or produce a Figma/Sketch starter file.
+- `electron-app/build/icon.png` — 1024×1024 app icon rendered from
+  `nexamap-icon.svg` (`npm run icon --prefix electron-app`)

@@ -166,7 +166,6 @@
       listDirectory: unsupportedWorkspaceOperation,
       createFolder: unsupportedWorkspaceOperation,
       createGeoJSONFile: unsupportedWorkspaceOperation,
-      createKMLFile: unsupportedWorkspaceOperation,
       createAttributesFile: unsupportedWorkspaceOperation,
       deletePath: unsupportedWorkspaceOperation,
       saveCurrentWindowPdf,

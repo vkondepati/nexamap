@@ -1,5 +1,9 @@
 # Map Chat Context + Memory Implementation Plan
 
+> **Design document (in progress).** Phase 1 is done: the renderer sends a
+> session id and chat history. Later phases are not implemented yet, and the
+> desktop main process and the API server do not use the history.
+
 ## Goal
 Fix map-chat grounding so answers reflect the **current visible map extent**, and add **turn-to-turn memory** that persists per session with clear reset behavior.
 
@@ -105,7 +109,7 @@ Status: `pending`
 ### `electron-app/renderer/styles.css`
 - [ ] Style new map-chat controls.
 
-### `electron-app/.env.example`
+### ``.env` (repository root or electron-app/)`
 - [ ] Add optional memory/context tuning vars:
   - `MAP_CHAT_MAX_TURNS`
   - `MAP_CHAT_SESSION_TTL_HOURS`

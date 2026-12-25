@@ -17,7 +17,6 @@
       'listDirectory',
       'createFolder',
       'createGeoJSONFile',
-      'createKMLFile',
       'createAttributesFile',
       'deletePath',
       'saveCurrentWindowPdf',

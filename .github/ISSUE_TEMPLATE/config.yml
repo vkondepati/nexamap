@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: 💬 GitHub Discussions
-    url: https://github.com/yourusername/gis-map-viewer/discussions
+    url: https://github.com/vkondepati/nexamap/discussions
     about: Ask questions, share ideas, and get community support.
   - name: 🔒 Security Report
-    url: https://github.com/yourusername/gis-map-viewer/security/policy
+    url: https://github.com/vkondepati/nexamap/security/policy
     about: Please report security vulnerabilities privately.

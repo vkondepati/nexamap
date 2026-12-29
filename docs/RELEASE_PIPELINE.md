@@ -16,8 +16,9 @@ The project uses GitHub Actions workflow:
    - Windows (`windows-latest`)
    - macOS (`macos-15-intel`, for Intel and Apple silicon)
    - Linux (`ubuntu-latest`)
-3. Uploads platform artifacts from `electron-app/dist/`.
-4. On tag builds, publishes a GitHub Release with the installers attached. The release notes are the tag's section of `CHANGELOG.md` (extracted by `scripts/changelog-section.js`); the release fails if that section is missing. Tags with a suffix (for example `v0.9.0-beta.1`) are marked as pre-releases.
+3. Signs the installers if signing is configured, and uploads them as artifacts.
+4. Installs each installer on its platform, runs the [release checklist](RELEASE_CHECKLIST.md) against the installed app (`npm run e2e`), and uninstalls it. Nothing is published if this fails.
+5. On tag builds, publishes a GitHub Release with the installers attached. The release notes are the tag's section of `CHANGELOG.md` (extracted by `scripts/changelog-section.js`); the release fails if that section is missing. Tags with a suffix (for example `v0.9.0-beta.1`) are marked as pre-releases.
 
 ## Artifact Types
 
@@ -41,6 +42,6 @@ git push origin v0.9.0-beta.1
 
 ## Notes
 
-- Windows and macOS artifacts are unsigned unless you configure signing secrets (see the installation guide for how users open unsigned builds).
+- Windows and macOS installers are signed when the signing settings in [CODE_SIGNING.md](CODE_SIGNING.md) are configured. Final versions (tags without a suffix) are only published if they are signed; pre-releases may be unsigned.
 - Packaging settings (app id, icons, targets) live in the `build` section of `electron-app/package.json`. The icon is `electron-app/build/icon.png`; regenerate it from `resources/icons/nexamap-icon.svg` with `npm run icon --prefix electron-app`.
 - The workflow currently publishes build artifacts and GitHub Releases; store/distribute installers from Release assets.

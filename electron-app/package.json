@@ -1,7 +1,7 @@
 {
   "name": "nexamap",
   "productName": "NexaMap",
-  "version": "0.9.0-beta.1",
+  "version": "0.9.0-beta.2",
   "description": "Open-source desktop GIS viewer for GeoJSON, shapefiles and ArcGIS REST layers",
   "author": {
     "name": "NexaMap contributors",
@@ -61,6 +61,15 @@
         "filter": [
           "**/*.js"
         ]
+      }
+    ],
+    "fileAssociations": [
+      {
+        "ext": "nexamap",
+        "name": "NexaMap Project",
+        "description": "NexaMap project",
+        "mimeType": "application/x-nexamap-project",
+        "role": "Editor"
       }
     ],
     "win": {

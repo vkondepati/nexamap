@@ -1,31 +1,4 @@
-const fs = require('node:fs');
-const path = require('node:path');
 const crypto = require('node:crypto');
-
-const DEFAULT_USER_STORE = path.join(__dirname, 'data', 'users.json');
-
-function ensureUserStoreDirectory(filePath) {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-}
-
-function loadUserStore(filePath = DEFAULT_USER_STORE) {
-  ensureUserStoreDirectory(filePath);
-  if (!fs.existsSync(filePath)) {
-    return { users: [] };
-  }
-  try {
-    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    if (!parsed || !Array.isArray(parsed.users)) return { users: [] };
-    return { users: parsed.users };
-  } catch (_err) {
-    return { users: [] };
-  }
-}
-
-function saveUserStore(store, filePath = DEFAULT_USER_STORE) {
-  ensureUserStoreDirectory(filePath);
-  fs.writeFileSync(filePath, JSON.stringify(store, null, 2), 'utf8');
-}
 
 function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase();
@@ -104,10 +77,10 @@ function validateLocalCredentials({ name, username, email, password }) {
 
 function createLocalUser(store, payload) {
   const { name, username, email, password } = validateLocalCredentials(payload || {});
-  if ((store.users || []).some((user) => normalizeEmail(user.email) === email)) {
+  if (store.findUserByEmail(email)) {
     throw new Error('An account with that email already exists.');
   }
-  if ((store.users || []).some((user) => normalizeUsername(user.username) === username)) {
+  if (store.findUserByUsername(username)) {
     throw new Error('That username is already taken.');
   }
   const createdAt = new Date().toISOString();
@@ -122,17 +95,12 @@ function createLocalUser(store, payload) {
     createdAt,
     lastLoginAt: createdAt,
   };
-  store.users.push(user);
-  return user;
+  return store.insertUser(user);
 }
 
 function authenticateLocalUser(store, identifier, password) {
-  const normalizedEmailIdentifier = normalizeEmail(identifier);
-  const normalizedUsernameIdentifier = normalizeUsername(identifier);
-  const user = (store.users || []).find((entry) => (
-    normalizeEmail(entry.email) === normalizedEmailIdentifier
-      || normalizeUsername(entry.username) === normalizedUsernameIdentifier
-  ));
+  const user = store.findUserByEmail(normalizeEmail(identifier))
+    || store.findUserByUsername(normalizeUsername(identifier));
   if (!user || user.authProvider !== 'local') {
     // Hash anyway so response time does not reveal whether the account exists.
     verifyPassword(password, DUMMY_PASSWORD_HASH);
@@ -142,15 +110,14 @@ function authenticateLocalUser(store, identifier, password) {
     throw new Error('Invalid email or password.');
   }
   user.lastLoginAt = new Date().toISOString();
-  return user;
+  return store.updateUser(user);
 }
 
 function generateUniqueUsername(store, base) {
   const stem = normalizeUsername(base).replace(/[^a-z0-9._-]/g, '').slice(0, 24) || 'user';
-  const taken = new Set((store.users || []).map((entry) => normalizeUsername(entry.username)));
   let candidate = stem.length >= 3 ? stem : `${stem}-user`;
   let suffix = 2;
-  while (taken.has(candidate)) {
+  while (store.findUserByUsername(candidate)) {
     candidate = `${stem}-${suffix}`;
     suffix += 1;
   }
@@ -167,14 +134,12 @@ function upsertOAuthUser(store, payload) {
     throw new Error('OAuth user identity is incomplete.');
   }
 
-  let user = (store.users || []).find((entry) => (
-    String(entry.authProvider || '').toLowerCase() === provider
-      && String(entry.providerUserId || '') === providerUserId
-  ));
+  let user = store.findUserByProvider(provider, providerUserId);
+  const emailOwner = email ? store.findUserByEmail(email) : null;
 
   // Never attach an OAuth identity to an existing account by email: that would
   // let anyone who controls a matching provider account take it over.
-  if (!user && email && (store.users || []).some((entry) => normalizeEmail(entry.email) === email)) {
+  if (!user && emailOwner) {
     const err = new Error('An account with this email already exists. Sign in with the method you used to create it.');
     err.code = 'account_exists';
     throw err;
@@ -194,24 +159,19 @@ function upsertOAuthUser(store, payload) {
       createdAt: now,
       lastLoginAt: now,
     };
-    store.users.push(user);
-    return user;
+    return store.insertUser(user);
   }
 
   user.name = name || user.name;
-  if (email && !(store.users || []).some((entry) => entry !== user && normalizeEmail(entry.email) === email)) {
+  if (email && !emailOwner) {
     user.email = email;
   }
   user.avatarUrl = payload && payload.avatarUrl ? String(payload.avatarUrl) : user.avatarUrl || null;
   user.lastLoginAt = now;
-  return user;
+  return store.updateUser(user);
 }
 
 module.exports = {
-  DEFAULT_USER_STORE,
-  loadUserStore,
-  saveUserStore,
-  normalizeEmail,
   createPasswordHash,
   verifyPassword,
   sanitizeUser,

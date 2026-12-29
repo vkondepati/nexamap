@@ -9,13 +9,12 @@ if (typeof process.loadEnvFile === 'function' && fs.existsSync(ENV_FILE)) {
 }
 
 const {
-  loadUserStore,
-  saveUserStore,
   sanitizeUser,
   createLocalUser,
   authenticateLocalUser,
   upsertOAuthUser,
 } = require('./auth');
+const { openStore, resolveStorePaths } = require('./store');
 
 const PORT = Number(process.env.PORT || 8787);
 const SESSION_COOKIE_NAME = 'nexamap_session';
@@ -311,17 +310,11 @@ function createRateLimiter({ limit, windowMs }) {
 }
 
 function createApiServer(options = {}) {
-  const usersFile = options.usersFile || process.env.AUTH_USERS_FILE || undefined;
+  const store = openStore(options.store || resolveStorePaths());
   const fetchAssistantAnswer = options.callMapAssistant || callOpenAIMapAssistant;
-  const sessions = new Map();
   const pendingOAuthStates = new Map();
-  const userStore = loadUserStore(usersFile);
   const authLimiter = createRateLimiter(options.authRateLimit || AUTH_RATE_LIMIT);
   const assistantLimiter = createRateLimiter(options.assistantRateLimit || ASSISTANT_RATE_LIMIT);
-
-  function persistUsers() {
-    saveUserStore(userStore, usersFile);
-  }
 
   function enforceRateLimit(limiter, key) {
     const retryAfter = limiter.take(key);
@@ -333,22 +326,12 @@ function createApiServer(options = {}) {
   }
 
   function createSession(user) {
-    const sessionId = crypto.randomBytes(24).toString('hex');
-    const now = Date.now();
-    sessions.set(sessionId, {
-      id: sessionId,
-      userId: user.id,
-      createdAt: now,
-      expiresAt: now + SESSION_TTL_MS,
-    });
-    return sessionId;
+    return store.createSession(user.id, SESSION_TTL_MS);
   }
 
   function clearExpiredSessions() {
     const now = Date.now();
-    for (const [sessionId, session] of sessions.entries()) {
-      if (!session || session.expiresAt <= now) sessions.delete(sessionId);
-    }
+    store.deleteExpiredSessions(now);
     for (const [state, payload] of pendingOAuthStates.entries()) {
       if (!payload || payload.expiresAt <= now) pendingOAuthStates.delete(state);
     }
@@ -363,13 +346,8 @@ function createApiServer(options = {}) {
     const cookies = parseCookies(req);
     const sessionId = cookies[SESSION_COOKIE_NAME];
     if (!sessionId) return null;
-    const session = sessions.get(sessionId);
-    if (!session || session.expiresAt <= Date.now()) {
-      sessions.delete(sessionId);
-      return null;
-    }
-    session.expiresAt = Date.now() + SESSION_TTL_MS;
-    return userStore.users.find((user) => user.id === session.userId) || null;
+    const userId = store.useSession(sessionId, SESSION_TTL_MS);
+    return userId ? store.findUserById(userId) : null;
   }
 
   function getOAuthProviderConfigs(req) {
@@ -454,11 +432,10 @@ function createApiServer(options = {}) {
     const payload = await readJsonBody(req);
     let user;
     try {
-      user = createLocalUser(userStore, payload);
+      user = createLocalUser(store, payload);
     } catch (err) {
       throw new HttpError(400, err && err.message ? err.message : 'Registration failed.');
     }
-    persistUsers();
     const sessionId = createSession(user);
     sendJson(req, res, 200, { ok: true, user: sanitizeUser(user) }, {
       'Set-Cookie': buildSessionCookie(req, sessionId, SESSION_TTL_MS / 1000),
@@ -470,11 +447,10 @@ function createApiServer(options = {}) {
     const payload = await readJsonBody(req);
     let user;
     try {
-      user = authenticateLocalUser(userStore, payload.identifier || payload.email, payload.password);
+      user = authenticateLocalUser(store, payload.identifier || payload.email, payload.password);
     } catch (err) {
       throw new HttpError(401, err && err.message ? err.message : 'Login failed.');
     }
-    persistUsers();
     const sessionId = createSession(user);
     sendJson(req, res, 200, { ok: true, user: sanitizeUser(user) }, {
       'Set-Cookie': buildSessionCookie(req, sessionId, SESSION_TTL_MS / 1000),
@@ -484,7 +460,7 @@ function createApiServer(options = {}) {
   function handleLogout(req, res) {
     const cookies = parseCookies(req);
     const sessionId = cookies[SESSION_COOKIE_NAME];
-    if (sessionId) sessions.delete(sessionId);
+    if (sessionId) store.deleteSession(sessionId);
     sendJson(req, res, 200, { ok: true }, {
       'Set-Cookie': buildSessionCookie(req, '', 0),
     });
@@ -560,8 +536,7 @@ function createApiServer(options = {}) {
     try {
       const tokenPayload = await exchangeOAuthCode(providerConfig, code, statePayload.redirectUri || providerConfig.redirectUri);
       const oauthUser = await fetchOAuthUserProfile(providerName, providerConfig, tokenPayload);
-      const user = upsertOAuthUser(userStore, { provider: providerName, ...oauthUser });
-      persistUsers();
+      const user = upsertOAuthUser(store, { provider: providerName, ...oauthUser });
       const sessionId = createSession(user);
       redirectBase.searchParams.set('authSuccess', providerName);
       sendRedirect(req, res, redirectBase.toString(), [
@@ -632,7 +607,10 @@ function createApiServer(options = {}) {
     }
   });
 
-  server.on('close', () => clearInterval(cleanupTimer));
+  server.on('close', () => {
+    clearInterval(cleanupTimer);
+    store.close();
+  });
   server.on('clientError', (_err, socket) => {
     if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
   });

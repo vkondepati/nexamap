@@ -42,8 +42,11 @@ function loadEnvironmentFiles() {
 
 loadEnvironmentFiles();
 
+// .prj was the project extension up to 0.9.0-beta.1; it can still be opened.
+const PROJECT_PATTERN = /\.(nexamap|prj)$/i;
+
 function getProjectPathFromArgv(argv = []) {
-  const candidate = argv.find((arg) => typeof arg === 'string' && /\.prj$/i.test(arg) && fs.existsSync(arg));
+  const candidate = argv.find((arg) => typeof arg === 'string' && PROJECT_PATTERN.test(arg) && fs.existsSync(arg));
   return candidate || null;
 }
 
@@ -342,7 +345,7 @@ app.whenReady().then(() => {
 
 app.on('open-file', (event, filePath) => {
   event.preventDefault();
-  if (/\.prj$/i.test(filePath) && fs.existsSync(filePath)) {
+  if (PROJECT_PATTERN.test(filePath) && fs.existsSync(filePath)) {
     notifyProjectOpen(filePath);
   }
 });
@@ -453,7 +456,7 @@ handleTrusted('dialog:openProjectFile', async () => {
   const { canceled, filePaths } = await dialog.showOpenDialog({
     properties: ['openFile'],
     filters: [
-      { name: 'Project', extensions: ['prj'] },
+      { name: 'NexaMap Project', extensions: ['nexamap', 'prj'] },
       { name: 'All Files', extensions: ['*'] },
     ],
   });
@@ -594,13 +597,15 @@ handleTrusted('ai:mapAssistantAsk', async (event, payload = {}) => {
 
 handleTrusted('dialog:saveProjectFile', async (event, { defaultName, content, preferredPath }) => {
   const { canceled, filePath } = await dialog.showSaveDialog({
-    defaultPath: preferredPath || defaultName || 'project.prj',
-    filters: [
-      { name: 'Project', extensions: ['prj'] },
-      { name: 'All Files', extensions: ['*'] },
-    ],
+    defaultPath: preferredPath || defaultName || 'project.nexamap',
+    filters: [{ name: 'NexaMap Project', extensions: ['nexamap'] }],
   });
   if (canceled || !filePath) return { canceled: true };
+  // Linux dialogs do not add the extension. Adding it here would skip the
+  // dialog's overwrite question, so ask for the full name instead.
+  if (!hasExtension(filePath, ['.nexamap'])) {
+    return { canceled: false, error: 'Project files must use the .nexamap extension.' };
+  }
   pathGrants.grantFile(filePath);
   try {
     fs.writeFileSync(filePath, content, 'utf8');
@@ -612,7 +617,7 @@ handleTrusted('dialog:saveProjectFile', async (event, { defaultName, content, pr
 
 handleTrusted('dialog:writeProjectFile', async (event, { filePath, content }) => {
   if (!filePath) return { ok: false, error: 'Missing file path' };
-  if (!hasExtension(filePath, ['.prj'])) return { ok: false, error: 'Project files must use the .prj extension.' };
+  if (!hasExtension(filePath, ['.nexamap'])) return { ok: false, error: 'Project files must use the .nexamap extension.' };
   const allowedPath = await confirmPathAccess(event, filePath, 'overwrite');
   if (!allowedPath) return { ok: false, error: 'File access was not allowed.' };
   try {
@@ -625,7 +630,7 @@ handleTrusted('dialog:writeProjectFile', async (event, { filePath, content }) =>
 
 handleTrusted('dialog:deleteProjectFile', async (event, { filePath }) => {
   if (!filePath) return { ok: false, error: 'Missing file path' };
-  if (!hasExtension(filePath, ['.prj'])) return { ok: false, error: 'Not a project file.' };
+  if (!hasExtension(filePath, ['.nexamap', '.prj'])) return { ok: false, error: 'Not a project file.' };
   const allowedPath = await confirmPathAccess(event, filePath, 'delete');
   if (!allowedPath) return { ok: false, error: 'File access was not allowed.' };
   try {

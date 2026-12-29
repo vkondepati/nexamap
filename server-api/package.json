@@ -1,8 +1,11 @@
 {
   "name": "nexamap-server-api",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.9.0-beta.2",
   "scripts": {
     "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.13"
   }
 }

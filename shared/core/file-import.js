@@ -219,7 +219,7 @@
     // With `sym`, the features are drawn with that symbology (FeatureServer
     // layers). Without it, they are invisible click targets on top of a
     // MapServer image layer.
-    function createArcGISInteractionLayer(layerRef, sym = null) {
+    function createArcGISInteractionLayer(layerRef, geometryType, sym = null) {
       if (!layerRef || !layerRef.normalizedUrl || typeof L.esri.featureLayer !== 'function') return null;
       const pathStyle = sym
         ? {
@@ -236,13 +236,18 @@
             fillColor: '#000000',
             fillOpacity: 0,
           };
-      const interactionLayer = L.esri.featureLayer({
+      const layerOptions = {
         url: layerRef.normalizedUrl,
         simplifyFactor: 0.35,
         precision: 6,
         style: () => pathStyle,
-        pointToLayer: (_feature, latlng) => L.circleMarker(latlng, Object.assign({ radius: sym && sym.radius ? sym.radius : 8 }, pathStyle)),
-      });
+      };
+      // Only for points: Esri Leaflet calls it for every geometry type when it
+      // redraws a feature, and fails on lines and polygons.
+      if (normalizeGeometryType(geometryType) === 'Point') {
+        layerOptions.pointToLayer = (_feature, latlng) => L.circleMarker(latlng, Object.assign({ radius: sym && sym.radius ? sym.radius : 8 }, pathStyle));
+      }
+      const interactionLayer = L.esri.featureLayer(layerOptions);
       interactionLayer.bindPopup((layer) => {
         const props = layer && layer.feature && layer.feature.properties ? layer.feature.properties : {};
         return `<pre>${escapeHtml(JSON.stringify(props, null, 2))}</pre>`;
@@ -277,7 +282,7 @@
       if (layerRef.sourceKind === 'FeatureServer' && typeof L.esri.featureLayer === 'function') {
         // Hosted feature services (e.g. ArcGIS Online) often have no MapServer,
         // so draw the features client-side.
-        serviceLayer = createArcGISInteractionLayer(layerRef, layerSym[id] || getDefaultSymbology(geometryType));
+        serviceLayer = createArcGISInteractionLayer(layerRef, geometryType, layerSym[id] || getDefaultSymbology(geometryType));
       } else if (layerRef.layerId != null && typeof L.esri.dynamicMapLayer === 'function') {
         serviceLayer = L.esri.dynamicMapLayer({
           url: layerRef.serviceUrl,
@@ -285,9 +290,9 @@
           opacity: 0.85,
           transparent: true,
         });
-        interactionLayer = createArcGISInteractionLayer(layerRef);
+        interactionLayer = createArcGISInteractionLayer(layerRef, geometryType);
       } else if (typeof L.esri.featureLayer === 'function') {
-        interactionLayer = createArcGISInteractionLayer(layerRef);
+        interactionLayer = createArcGISInteractionLayer(layerRef, geometryType);
         serviceLayer = interactionLayer;
         interactionLayer = null;
       } else {

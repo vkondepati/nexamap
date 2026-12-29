@@ -40,6 +40,7 @@ OpenStreetMap, Carto Positron, Carto Dark Matter and Esri World Imagery
 
 | File | Read | Write | Notes |
 | --- | --- | --- | --- |
-| Project (`.prj`, JSON) | Yes | Yes | Layers with their data, symbology, labels, basemap and map position. Not to be confused with a shapefile's `.prj`. |
+| Project (`.nexamap`, JSON) | Yes | Yes | Layers with their data, symbology, labels, basemap and map position. |
+| Project from 0.9.0-beta.1 (`.prj`, JSON) | Yes | No | Saved as a new `.nexamap` file. Not to be confused with a shapefile's `.prj`. |
 | CSV | No | Yes | Attribute table export. Empty CSV attribute files can be created in the workspace explorer. |
 | PDF | No | Yes | Map export from **Print**. |

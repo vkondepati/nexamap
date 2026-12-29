@@ -45,7 +45,7 @@ to open them.
 
 ## Run from source
 
-Requires [Node.js](https://nodejs.org/) 22 (20.12 or later works) and npm.
+Requires [Node.js](https://nodejs.org/) 22.13 or later and npm.
 
 ```bash
 git clone https://github.com/vkondepati/nexamap.git
@@ -76,7 +76,9 @@ fill in the values. To deploy the web app, see
 
 ```bash
 npm install
-npm test
+npm test        # unit tests
+npm run lint
+npm run e2e     # runs the desktop and web apps; first: npx playwright install chromium
 ```
 
 ## Documentation
@@ -101,6 +103,7 @@ web-app/        Web app page and build script
 shared/         Map code shared by the desktop and web apps
 server-api/     Node.js API for the web app (accounts, map assistant)
 tests/          Unit tests (node --test)
+e2e/            End-to-end tests of the release checklist (Playwright)
 samples/        Small GeoJSON and shapefile samples for trying the app
 ```
 

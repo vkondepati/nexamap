@@ -28,9 +28,12 @@ web-app/
 server-api/
   server.js          HTTP API for the web app: accounts and sessions,
                      OAuth (Google, LinkedIn), map assistant proxy
-  auth.js            Account storage and password hashing
+  auth.js            Account rules and password hashing
+  store.js           SQLite database for accounts and sessions
   connectors/        Experimental cloud data connector library (not wired in)
 tests/               Unit tests, run with `npm test`
+e2e/                 End-to-end tests of the release checklist, run with
+                     `npm run e2e`
 ```
 
 ## How the pieces fit

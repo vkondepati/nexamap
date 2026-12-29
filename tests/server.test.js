@@ -1,16 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
 const http = require('node:http');
 const { createApiServer, parseCookies, resolvePublicBaseUrl } = require('../server-api/server');
 
 const ENV_KEYS = ['AUTH_PUBLIC_BASE_URL', 'CORS_ALLOWED_ORIGINS', 'TRUST_PROXY'];
 
 async function startServer(options = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexamap-server-test-'));
-  const server = createApiServer({ usersFile: path.join(dir, 'users.json'), ...options });
+  const server = createApiServer({ store: { dbFile: ':memory:' }, ...options });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
   return {
@@ -18,7 +14,6 @@ async function startServer(options = {}) {
     base: `http://127.0.0.1:${port}`,
     async close() {
       await new Promise((resolve) => server.close(resolve));
-      fs.rmSync(dir, { recursive: true, force: true });
     },
   };
 }

@@ -16,14 +16,15 @@ repository-root `.env` wins over `electron-app/.env`.
 
 ## API server (web app)
 
-The server reads `server-api/.env` on startup (Node.js 20.12 or later);
+The server reads `server-api/.env` on startup (Node.js 22.13 or later);
 variables already set in the environment take precedence. Every variable is
 listed with an explanation in [server-api/.env.example](../server-api/.env.example).
 
 | Variable | Purpose |
 | --- | --- |
 | `PORT` | Port to listen on (default 8787). |
-| `AUTH_USERS_FILE` | Where accounts are stored (default `server-api/data/users.json`). |
+| `AUTH_DB_FILE` | SQLite database for accounts and sessions (default `server-api/data/nexamap.db`). |
+| `AUTH_USERS_FILE` | Accounts file of 0.9.0-beta.1 and earlier, imported when the database is created. |
 | `AUTH_PUBLIC_BASE_URL` | Public URL of the site; fixes OAuth redirects and enables `Secure` cookies. |
 | `AUTH_POST_LOGIN_REDIRECT` | Full URL to return to after sign-in (default `<public URL>/web-app/`). |
 | `CORS_ALLOWED_ORIGINS` | Extra origins allowed to call the API (comma-separated). |

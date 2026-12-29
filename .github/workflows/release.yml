@@ -77,9 +77,104 @@ jobs:
             electron-app/dist/*.deb
           if-no-files-found: warn
 
+  # Installs each platform's installer and runs the release checklist
+  # (docs/RELEASE_CHECKLIST.md) against the installed app.
+  verify:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, artifact_name: windows }
+          - { os: ubuntu-latest, artifact_name: linux }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps: &verify-steps
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download the installers
+        uses: actions/download-artifact@v4
+        with:
+          name: nexamap-${{ matrix.artifact_name }}
+          path: installers
+
+      - name: Install (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process (Get-ChildItem installers/*.exe).FullName -ArgumentList '/S', '/currentuser' -Wait
+          $exe = (Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter NexaMap.exe).FullName
+          if (-not $exe) { throw 'NexaMap was not installed' }
+          if (-not (Test-Path 'HKCU:/Software/Classes/.nexamap')) { throw '.nexamap is not registered' }
+          "NEXAMAP_EXECUTABLE=$exe" >> $env:GITHUB_ENV
+
+      - name: Install (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/nexamap installers/*-arm64.dmg
+          cp -R /tmp/nexamap/NexaMap.app /Applications/
+          hdiutil detach /tmp/nexamap
+          codesign --verify --deep --strict /Applications/NexaMap.app
+          echo "NEXAMAP_EXECUTABLE=/Applications/NexaMap.app/Contents/MacOS/NexaMap" >> "$GITHUB_ENV"
+
+      - name: Install (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./installers/*.deb
+          grep -q x-nexamap-project /usr/share/applications/nexamap.desktop
+          echo "NEXAMAP_EXECUTABLE=/opt/NexaMap/nexamap" >> "$GITHUB_ENV"
+
+      - name: Run the release checklist
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --project=desktop
+
+      - name: Uninstall (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dir = Split-Path $env:NEXAMAP_EXECUTABLE
+          Start-Process "$dir/Uninstall NexaMap.exe" -ArgumentList '/S', '/currentuser' -Wait
+          for ($i = 0; $i -lt 30 -and (Test-Path $env:NEXAMAP_EXECUTABLE); $i++) { Start-Sleep 1 }
+          if (Test-Path $env:NEXAMAP_EXECUTABLE) { throw 'NexaMap was not uninstalled' }
+
+      - name: Uninstall (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get remove -y nexamap
+          test ! -e "$NEXAMAP_EXECUTABLE"
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.artifact_name }}
+          path: dist/e2e/
+
+  # Does not hold up the release: macOS runners are often unavailable, so macOS
+  # is tested by hand before tagging. A failure still shows on the run.
+  verify-macos:
+    needs: build
+    strategy:
+      matrix:
+        include:
+          - { os: macos-latest, artifact_name: macos }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps: *verify-steps
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -88,6 +183,7 @@ jobs:
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
+          pattern: nexamap-*
           path: release-artifacts
 
       # The release notes are the tag's section of CHANGELOG.md.

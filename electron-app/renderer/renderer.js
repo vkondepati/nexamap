@@ -1000,13 +1000,25 @@ function featuresAreEquivalent(a, b) {
     && JSON.stringify(a.properties || {}) === JSON.stringify(b.properties || {});
 }
 
+// Returns a function that tells whether a feature is selected. Looking features
+// up, instead of comparing each with every other, keeps large layers fast.
+function createSelectedFeatureLookup(layerId) {
+  const selected = (layerId && typeof getSelectedFeaturesForAttributeLayer === 'function'
+    && getSelectedFeaturesForAttributeLayer(layerId)) || [];
+  if (!selected.length) return () => false;
+  // Same rule as featuresAreEquivalent.
+  const toKey = (feature) => JSON.stringify([feature.geometry || null, feature.properties || {}]);
+  const features = new Set(selected);
+  const keys = new Set(selected.filter(Boolean).map(toKey));
+  return (feature) => features.has(feature) || (!!feature && keys.has(toKey(feature)));
+}
+
 function getFilteredAttributeFeatureRows(entry) {
   if (!entry || !entry.geojson || !Array.isArray(entry.geojson.features)) return [];
   const rows = entry.geojson.features.map((feature, index) => ({ feature, index }));
   if (!attributesShowSelectedOnly || !entry.id || typeof getSelectedFeaturesForAttributeLayer !== 'function') return rows;
-  const selectedFeatures = getSelectedFeaturesForAttributeLayer(entry.id) || [];
-  if (!selectedFeatures.length) return [];
-  return rows.filter(({ feature }) => selectedFeatures.some((selected) => featuresAreEquivalent(feature, selected)));
+  const isFeatureSelected = createSelectedFeatureLookup(entry.id);
+  return rows.filter(({ feature }) => isFeatureSelected(feature));
 }
 
 function getFeatureLayerByFeatureIndex(entry, featureIndex) {
@@ -1067,11 +1079,11 @@ function renderAttributeTable(entry) {
   thead.appendChild(headerRow);
 
   // rows
+  const isFeatureSelected = createSelectedFeatureLookup(entry.id);
   rows.forEach(({ feature: f, index }, rowIndex) => {
     const tr = document.createElement('tr');
     tr.dataset.featureIndex = String(index);
-    const isSelected = !!getFeatureLayerByFeatureIndex(entry, index) && !!getSelectedFeaturesForAttributeLayer
-      && (getSelectedFeaturesForAttributeLayer(entry.id) || []).some((selected) => featuresAreEquivalent(selected, f));
+    const isSelected = isFeatureSelected(f);
     tr.classList.toggle('attr-row-selected', isSelected);
     const selectTd = document.createElement('td');
     selectTd.className = 'attr-row-selector';
@@ -1120,50 +1132,6 @@ function renderAttributeTable(entry) {
 
   // show table
   document.getElementById('attribute-table').style.display = 'block';
-}
-
-async function applyAttributeEdits(options = {}) {
-  const { targetLayerId = null, suppressAlerts = false } = options;
-  const entry = targetLayerId
-    ? layers.find((layerEntry) => layerEntry.id === targetLayerId)
-    : (pendingAttributeLayerId ? layers.find((layerEntry) => layerEntry.id === pendingAttributeLayerId) : getActiveLayerEntry());
-  if (!entry || !entry.geojson || !Array.isArray(entry.geojson.features)) return false;
-  if (!isEditingLayer(entry.id)) {
-    if (!suppressAlerts) alert('Start editing for the active layer before updating attributes.');
-    return false;
-  }
-  if (!pendingAttributeEdits || pendingAttributeLayerId !== entry.id) return true;
-
-  const beforeSnapshot = cloneGeoJSON(entry.geojson);
-  const tbody = document.getElementById('attr-tbody');
-  const rows = Array.from(tbody.querySelectorAll('tr'));
-  let changed = false;
-  rows.forEach((tr) => {
-    const index = Number(tr.dataset.featureIndex);
-    if (!Number.isFinite(index) || !entry.geojson.features[index]) return;
-    const tds = Array.from(tr.querySelectorAll('td')).slice(1);
-    tds.forEach((td) => {
-      if (td.dataset.dirty !== '1') return;
-      const key = td.dataset.key;
-      const val = td.textContent;
-      if (!entry.geojson.features[index].properties) entry.geojson.features[index].properties = {};
-      // Attempt to parse JSON values (numbers, objects), fallback to string
-      let parsed = val;
-      try { parsed = JSON.parse(val); } catch (e) { parsed = val; }
-      entry.geojson.features[index].properties[key] = parsed;
-      changed = true;
-    });
-  });
-
-  if (!changed) return true;
-  pushUndoSnapshot(entry.id, beforeSnapshot);
-  markLayerDirty(entry.id, true);
-  markProjectDirty(true);
-  pendingAttributeEdits = false;
-  pendingAttributeLayerId = null;
-  refreshAttributesForEntry(entry);
-  if (!suppressAlerts) alert('Attribute edits applied.');
-  return true;
 }
 
 function csvEscape(value) {
@@ -1929,7 +1897,7 @@ function initializeNexaMapApp() {
         : { basemapId: currentBasemapId };
       return {
         type: 'NexaMapProject',
-        version: 1,
+        version: window.NexaMapCore.projectIo.PROJECT_VERSION,
         savedAt: new Date().toISOString(),
         map: mapState,
         activeLayerId,
@@ -2041,7 +2009,7 @@ function initializeNexaMapApp() {
 
     async function loadProjectFromContent(content, sourcePath) {
       try {
-        const projectData = JSON.parse(content);
+        const projectData = window.NexaMapCore.projectIo.parseProject(content);
         const ok = await loadProjectState(projectData, sourcePath);
         if (!ok) return false;
         return true;
@@ -2064,38 +2032,30 @@ function initializeNexaMapApp() {
     }
 
     async function saveProjectToFile() {
+      // Projects opened from the old .prj format are saved as a new .nexamap
+      // file; the original is left as it was.
+      if (!window.NexaMapCore.projectIo.isProjectPath(currentProjectPath)) {
+        await saveProjectAsToFile();
+        return;
+      }
       const projectData = buildProjectState();
-      const projectName = getFileBaseName(currentProjectPath || 'project');
-      const defaultName = `${projectName}.prj`;
       const content = JSON.stringify(projectData, null, 2);
-      if (currentProjectPath) {
-        const writeRes = await appPlatform.writeProject(currentProjectPath, content);
-        if (!writeRes || !writeRes.ok) {
-          alert('Save project failed: ' + (writeRes && writeRes.error ? writeRes.error : 'Unknown error'));
-          return;
-        }
-        projectDirty = false;
-        updateProjectTitle();
+      const writeRes = await appPlatform.writeProject(currentProjectPath, content);
+      if (!writeRes || !writeRes.ok) {
+        alert('Save project failed: ' + (writeRes && writeRes.error ? writeRes.error : 'Unknown error'));
         return;
       }
-
-      const res = await appPlatform.saveProject(defaultName, content, currentProjectPath || undefined);
-      if (!res || res.canceled) return;
-      if (res.error) {
-        alert('Save project failed: ' + res.error);
-        return;
-      }
-      currentProjectPath = res.path;
       projectDirty = false;
       updateProjectTitle();
     }
 
     async function saveProjectAsToFile() {
       const projectData = buildProjectState();
-      const projectName = getFileBaseName(currentProjectPath || 'project');
-      const defaultName = `${projectName}.prj`;
+      const { toProjectPath } = window.NexaMapCore.projectIo;
+      const defaultName = toProjectPath(getFileBaseName(currentProjectPath || 'project'));
       const content = JSON.stringify(projectData, null, 2);
-      const res = await appPlatform.saveProject(defaultName, content, currentProjectPath || undefined);
+      const preferredPath = currentProjectPath ? toProjectPath(currentProjectPath) : undefined;
+      const res = await appPlatform.saveProject(defaultName, content, preferredPath);
       if (!res || res.canceled) return;
       if (res.error) {
         alert('Save project failed: ' + res.error);
@@ -3851,6 +3811,50 @@ function initializeNexaMapApp() {
     openAttributesPanelForEntry(entry);
   }
 
+  async function applyAttributeEdits(options = {}) {
+    const { targetLayerId = null, suppressAlerts = false } = options;
+    const entry = targetLayerId
+      ? layers.find((layerEntry) => layerEntry.id === targetLayerId)
+      : (pendingAttributeLayerId ? layers.find((layerEntry) => layerEntry.id === pendingAttributeLayerId) : getActiveLayerEntry());
+    if (!entry || !entry.geojson || !Array.isArray(entry.geojson.features)) return false;
+    if (!isEditingLayer(entry.id)) {
+      if (!suppressAlerts) alert('Start editing for the active layer before updating attributes.');
+      return false;
+    }
+    if (!pendingAttributeEdits || pendingAttributeLayerId !== entry.id) return true;
+
+    const beforeSnapshot = cloneGeoJSON(entry.geojson);
+    const tbody = document.getElementById('attr-tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    let changed = false;
+    rows.forEach((tr) => {
+      const index = Number(tr.dataset.featureIndex);
+      if (!Number.isFinite(index) || !entry.geojson.features[index]) return;
+      const tds = Array.from(tr.querySelectorAll('td')).slice(1);
+      tds.forEach((td) => {
+        if (td.dataset.dirty !== '1') return;
+        const key = td.dataset.key;
+        const val = td.textContent;
+        if (!entry.geojson.features[index].properties) entry.geojson.features[index].properties = {};
+        // Attempt to parse JSON values (numbers, objects), fallback to string
+        let parsed = val;
+        try { parsed = JSON.parse(val); } catch (e) { parsed = val; }
+        entry.geojson.features[index].properties[key] = parsed;
+        changed = true;
+      });
+    });
+
+    if (!changed) return true;
+    pushUndoSnapshot(entry.id, beforeSnapshot);
+    markLayerDirty(entry.id, true);
+    markProjectDirty(true);
+    pendingAttributeEdits = false;
+    pendingAttributeLayerId = null;
+    refreshAttributesForEntry(entry);
+    if (!suppressAlerts) alert('Attribute edits applied.');
+    return true;
+  }
+
   async function saveEditingLayerEdits(layerId) {
     const entry = layers.find((layerEntry) => layerEntry.id === layerId);
     if (!entry) return false;
@@ -4098,7 +4102,8 @@ function initializeNexaMapApp() {
     markLayerDirty(entry.id, true);
     markProjectDirty(true);
     refreshAttributesForEntry(entry);
-    if (currentProjectPath) await saveProjectToFile();
+    // Do not interrupt drawing with a save dialog for a .prj project.
+    if (window.NexaMapCore.projectIo.isProjectPath(currentProjectPath)) await saveProjectToFile();
     return true;
   }
 

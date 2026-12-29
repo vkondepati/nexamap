@@ -17,10 +17,7 @@ full list and known limitations.
 
 - Fix issues reported against the beta.
 - Code-sign the Windows and macOS installers.
-- Give project files their own extension instead of `.prj`, with migration of
-  existing projects.
 - Save edited shapefile layers back to shapefiles.
-- Persistent web sessions and a database-backed account store for the API.
 - Performance baseline for large datasets (see
   [starter issues](OPEN_SOURCE_ISSUES.md)).
 - User guide screenshots and a short getting-started walkthrough.

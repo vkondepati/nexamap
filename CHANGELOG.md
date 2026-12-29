@@ -7,6 +7,37 @@ behaviour and file formats between releases.
 
 ## [Unreleased]
 
+## [0.9.0-beta.2] - 2026-12-29
+
+### Changed
+
+- **Project files now use the `.nexamap` extension** instead of `.prj`, which
+  shapefiles use for their coordinate system. `.prj` projects still open;
+  saving one creates a new `.nexamap` file and leaves the original unchanged.
+  The installers register the extension, so double-clicking a project opens it.
+- **API server**: accounts and sessions are stored in a SQLite database, so
+  users stay signed in across restarts. Accounts in the JSON file of earlier
+  versions are imported on the first start. The database location is set with
+  `AUTH_DB_FILE`; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- The API server now needs Node.js 22.13 or later, and building the desktop
+  app needs 22.12 or later.
+
+### Fixed
+
+- Saving changes made in the attribute table failed with an error, so the
+  edits were lost. They are now applied and saved.
+- ArcGIS REST line and polygon layers could stop drawing features after the
+  map was moved.
+- Layers with thousands of features open and move much faster. Moving a map
+  with 10,000 points took about 9 seconds and now takes about 0.2 seconds.
+- Opening a file that is not a project, or a project from a newer version,
+  now explains the problem.
+
+### Security
+
+- Session tokens are stored hashed.
+- Updated the build tools to versions without known vulnerabilities.
+
 ## [0.9.0-beta.1] - 2026-12-24
 
 First public preview of NexaMap, an open-source GIS viewer for the desktop
@@ -71,5 +102,6 @@ First public preview of NexaMap, an open-source GIS viewer for the desktop
 - Web app: sessions are kept in server memory (sign in again after a
   restart) and accounts are stored in a JSON file.
 
-[Unreleased]: https://github.com/vkondepati/nexamap/compare/v0.9.0-beta.1...HEAD
+[Unreleased]: https://github.com/vkondepati/nexamap/compare/v0.9.0-beta.2...HEAD
+[0.9.0-beta.2]: https://github.com/vkondepati/nexamap/compare/v0.9.0-beta.1...v0.9.0-beta.2
 [0.9.0-beta.1]: https://github.com/vkondepati/nexamap/releases/tag/v0.9.0-beta.1

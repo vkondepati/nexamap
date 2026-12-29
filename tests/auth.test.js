@@ -8,6 +8,7 @@ const {
   upsertOAuthUser,
   sanitizeUser,
 } = require('../server-api/auth');
+const { openStore } = require('../server-api/store');
 
 test('password hashing verifies valid password and rejects invalid password', () => {
   const hash = createPasswordHash('secret-pass-123');
@@ -16,7 +17,7 @@ test('password hashing verifies valid password and rejects invalid password', ()
 });
 
 test('createLocalUser stores normalized local user and authenticateLocalUser resolves it', () => {
-  const store = { users: [] };
+  const store = openStore();
   const user = createLocalUser(store, {
     name: '  Test User  ',
     username: 'Test.User',
@@ -32,7 +33,7 @@ test('createLocalUser stores normalized local user and authenticateLocalUser res
 });
 
 test('createLocalUser rejects duplicate email and duplicate username', () => {
-  const store = { users: [] };
+  const store = openStore();
   createLocalUser(store, {
     name: 'First User',
     username: 'first-user',
@@ -60,7 +61,7 @@ test('createLocalUser rejects duplicate email and duplicate username', () => {
 });
 
 test('authenticateLocalUser accepts email and rejects invalid passwords', () => {
-  const store = { users: [] };
+  const store = openStore();
   const user = createLocalUser(store, {
     name: 'Email Login User',
     username: 'email-login',
@@ -77,7 +78,7 @@ test('authenticateLocalUser accepts email and rejects invalid passwords', () => 
 });
 
 test('upsertOAuthUser creates and later updates OAuth-backed users', () => {
-  const store = { users: [] };
+  const store = openStore();
   const created = upsertOAuthUser(store, {
     provider: 'google',
     providerUserId: 'abc123',
@@ -88,7 +89,7 @@ test('upsertOAuthUser creates and later updates OAuth-backed users', () => {
   });
   assert.equal(created.authProvider, 'google');
   assert.equal(created.email, 'person@example.com');
-  assert.equal(store.users.length, 1);
+  assert.equal(store.countUsers(), 1);
 
   const updated = upsertOAuthUser(store, {
     provider: 'google',
@@ -101,7 +102,7 @@ test('upsertOAuthUser creates and later updates OAuth-backed users', () => {
 });
 
 test('upsertOAuthUser refuses to take over an existing account with the same email', () => {
-  const store = { users: [] };
+  const store = openStore();
   createLocalUser(store, {
     name: 'Existing User',
     username: 'existing-user',
@@ -119,13 +120,13 @@ test('upsertOAuthUser refuses to take over an existing account with the same ema
     });
   }, (err) => err.code === 'account_exists');
 
-  assert.equal(store.users.length, 1);
-  assert.equal(store.users[0].authProvider, 'local');
+  assert.equal(store.countUsers(), 1);
+  assert.equal(store.findUserByEmail('existing@example.com').authProvider, 'local');
   assert.equal(authenticateLocalUser(store, 'existing-user', 'password-123').email, 'existing@example.com');
 });
 
 test('upsertOAuthUser ignores unverified emails', () => {
-  const store = { users: [] };
+  const store = openStore();
   const user = upsertOAuthUser(store, {
     provider: 'linkedin',
     providerUserId: 'li-1',
@@ -138,7 +139,7 @@ test('upsertOAuthUser ignores unverified emails', () => {
 });
 
 test('upsertOAuthUser generates unique usernames', () => {
-  const store = { users: [] };
+  const store = openStore();
   createLocalUser(store, {
     name: 'Local Person',
     username: 'person',
@@ -157,5 +158,5 @@ test('upsertOAuthUser generates unique usernames', () => {
 });
 
 test('authenticateLocalUser rejects unknown users with the generic message', () => {
-  assert.throws(() => authenticateLocalUser({ users: [] }, 'nobody', 'password-123'), /invalid email or password/i);
+  assert.throws(() => authenticateLocalUser(openStore(), 'nobody', 'password-123'), /invalid email or password/i);
 });

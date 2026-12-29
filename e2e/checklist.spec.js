@@ -6,6 +6,21 @@ const { test, expect } = require('./app');
 
 const CITIES = { Paris: [2.3522, 48.8566], Lyon: [4.8357, 45.764], Marseille: [5.3698, 43.2965] };
 
+// The colour drawn on the map at a position, or null if nothing is.
+function drawnColor(page, lonLat) {
+  return page.evaluate(([lon, lat]) => {
+    const canvas = document.querySelector('#map .leaflet-overlay-pane canvas');
+    if (!canvas) return null;
+    const box = canvas.getBoundingClientRect();
+    const mapBox = map.getContainer().getBoundingClientRect();
+    const point = map.latLngToContainerPoint([lat, lon]);
+    const x = ((mapBox.left + point.x - box.left) * canvas.width) / box.width;
+    const y = ((mapBox.top + point.y - box.top) * canvas.height) / box.height;
+    const [r, g, b, a] = canvas.getContext('2d').getImageData(Math.round(x), Math.round(y), 1, 1).data;
+    return a ? [r, g, b] : null;
+  }, lonLat);
+}
+
 async function expectCities(page) {
   const features = await page.evaluate(() => layers[layers.length - 1].geojson.features);
   expect(features.map((feature) => feature.properties.NAME).sort()).toEqual(Object.keys(CITIES).sort());
@@ -14,7 +29,7 @@ async function expectCities(page) {
     expect(feature.geometry.coordinates[0]).toBeCloseTo(lon, 3);
     expect(feature.geometry.coordinates[1]).toBeCloseTo(lat, 3);
   });
-  await expect(page.locator('.leaflet-overlay-pane path.leaflet-interactive')).toHaveCount(3);
+  for (const position of Object.values(CITIES)) await expect.poll(() => drawnColor(page, position)).not.toBeNull();
 }
 
 const activeSymbology = (page) => page.evaluate(() => layerSym[activeLayerId]);
@@ -91,10 +106,11 @@ test('changes the symbol colour, size and shape of a layer', async ({ app }) => 
   await app.openFile('cities-wgs84.geojson');
   await page.click('#layer-list .sym-swatch');
   await page.locator('[id^="sym-color-"]').fill('#112233');
+  await page.locator('[id^="sym-fill-"]').fill('#0000ff');
+  await page.locator('[id^="sym-fillop-"]').fill('1');
   await page.locator('[id^="sym-radius-"]').fill('14');
   await page.locator('[id^="sym-apply-"]').click();
-  const point = page.locator('.leaflet-overlay-pane path.leaflet-interactive').first();
-  await expect(point).toHaveAttribute('stroke', '#112233');
+  await expect.poll(() => drawnColor(page, CITIES.Lyon)).toEqual([0, 0, 255]);
   await page.locator('[id^="sym-marker-"]').selectOption('triangle');
   await page.locator('[id^="sym-apply-"]').click();
   await expect(page.locator('.leaflet-marker-pane .leaflet-marker-icon')).toHaveCount(3);
@@ -140,7 +156,15 @@ test('draws a public ArcGIS REST layer', async ({ app }) => {
   await app.page.click('#dialog-arcgis-rest-ok');
   await expect(app.page.locator('#layer-list li')).toHaveCount(1, { timeout: 20000 });
   await app.page.evaluate(() => map.setView([39, -98], 4, { animate: false }));
-  await expect.poll(() => app.page.locator('.leaflet-overlay-pane path').count(), { timeout: 20000 }).toBeGreaterThan(10);
+  await expect.poll(() => app.page.locator('img.leaflet-image-layer').evaluateAll(
+    (images) => images.filter((image) => image.naturalWidth > 0).length,
+  ), { timeout: 20000 }).toBeGreaterThan(0);
+  // The features themselves, used for popups and selection.
+  await expect.poll(() => app.page.evaluate(() => {
+    let count = 0;
+    layers[0].interactionLayer.eachFeature(() => { count += 1; });
+    return count;
+  }), { timeout: 20000 }).toBeGreaterThan(10);
 });
 
 test('saves, closes and reopens a project', async ({ app }) => {

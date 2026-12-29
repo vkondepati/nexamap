@@ -28,8 +28,8 @@ behaviour and file formats between releases.
   edits were lost. They are now applied and saved.
 - ArcGIS REST line and polygon layers could stop drawing features after the
   map was moved.
-- Opening layers with thousands of features is much faster: 4,000 points took
-  about 8 seconds to process and now take about 0.1 seconds.
+- Layers with thousands of features open and move much faster. Moving a map
+  with 10,000 points took about 9 seconds and now takes about 0.2 seconds.
 - Opening a file that is not a project, or a project from a newer version,
   now explains the problem.
 

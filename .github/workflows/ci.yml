@@ -35,6 +35,8 @@ jobs:
           - { os: ubuntu-latest, project: web }
     name: e2e (${{ matrix.project }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    # macOS runners are often unavailable; macOS is tested by hand for releases.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

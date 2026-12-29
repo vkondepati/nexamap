@@ -63,6 +63,7 @@
         ]
       }
     ],
+    "afterPack": "./scripts/sign-mac-ad-hoc.js",
     "fileAssociations": [
       {
         "ext": "nexamap",

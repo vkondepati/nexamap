@@ -43,6 +43,9 @@ behaviour and file formats between releases.
   map was moved.
 - Layers with thousands of features open and move much faster. Moving a map
   with 10,000 points took about 9 seconds and now takes about 0.2 seconds.
+- macOS reported the app as damaged because its packaged signature was
+  invalid. The app is still not notarized, so macOS asks for confirmation the
+  first time it is opened.
 - Opening a file that is not a project, or a project from a newer version,
   now explains the problem.
 

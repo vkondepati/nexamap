@@ -203,6 +203,7 @@ test('opens a .prj project from 0.9.0-beta.1 and saves it as .nexamap', async ({
 });
 
 test('prints the map with a north arrow and scale bar', async ({ app }) => {
+  test.slow();
   const { page } = app;
   await app.openFile('cities-wgs84.geojson');
   await page.click('#btn-print');

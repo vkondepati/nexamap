@@ -37,7 +37,9 @@ jobs:
           - os: windows-latest
             target: "--win --x64"
             artifact_name: windows
-          - os: macos-latest
+          # An Intel machine builds both versions; Apple silicon ones are often
+          # unavailable.
+          - os: macos-15-intel
             target: "--mac --x64 --arm64"
             artifact_name: macos
           - os: ubuntu-latest
@@ -208,7 +210,7 @@ jobs:
       - name: Install (macOS)
         if: runner.os == 'macOS'
         run: |
-          hdiutil attach -nobrowse -mountpoint /tmp/nexamap installers/*-arm64.dmg
+          hdiutil attach -nobrowse -mountpoint /tmp/nexamap installers/*-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}.dmg
           cp -R /tmp/nexamap/NexaMap.app /Applications/
           hdiutil detach /tmp/nexamap
           codesign --verify --deep --strict /Applications/NexaMap.app
@@ -244,7 +246,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-${{ matrix.artifact_name }}
+          name: e2e-${{ matrix.os }}
           path: dist/e2e/
 
   # Does not hold up the release: macOS runners are often unavailable, so macOS
@@ -252,8 +254,10 @@ jobs:
   verify-macos:
     needs: build
     strategy:
+      fail-fast: false
       matrix:
         include:
+          - { os: macos-15-intel, artifact_name: macos }
           - { os: macos-latest, artifact_name: macos }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20

@@ -14,7 +14,7 @@ The project uses GitHub Actions workflow:
 1. Runs the test suite (`npm test`); the builds only start if it passes.
 2. Builds Electron distributables with the pinned electron-builder (`npm run dist` in `electron-app/`) on:
    - Windows (`windows-latest`)
-   - macOS (`macos-latest`)
+   - macOS (`macos-15-intel`, for Intel and Apple silicon)
    - Linux (`ubuntu-latest`)
 3. Signs the installers if signing is configured, and uploads them as artifacts.
 4. Installs each installer on its platform, runs the [release checklist](RELEASE_CHECKLIST.md) against the installed app (`npm run e2e`), and uninstalls it. Nothing is published if this fails.

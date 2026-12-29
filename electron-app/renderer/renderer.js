@@ -13,7 +13,7 @@ const BASEMAP_DEFINITIONS = [
     tileUrl: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
     options: {
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
     },
     thumbnail: 'https://tile.openstreetmap.org/3/2/3.png',
   },
@@ -24,7 +24,7 @@ const BASEMAP_DEFINITIONS = [
     options: {
       subdomains: 'abcd',
       maxZoom: 20,
-      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',
     },
     thumbnail: 'https://a.basemaps.cartocdn.com/light_all/3/2/3.png',
   },
@@ -35,7 +35,7 @@ const BASEMAP_DEFINITIONS = [
     options: {
       subdomains: 'abcd',
       maxZoom: 20,
-      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',
     },
     thumbnail: 'https://a.basemaps.cartocdn.com/dark_all/3/2/3.png',
   },
@@ -886,7 +886,7 @@ function showSymEditor(id, liElement) {
   editor.id = 'sym-editor-popup';
   editor.dataset.layerId = id;
   editor.className = 'sym-popup';
-  editor.innerHTML = `<div style="font-weight:600;margin-bottom:8px;">Symbology: ${(entry && entry.name) ? escapeHtml(entry.name) : escapeHtml(id)}</div><div id="sym-editor-${id}" class="sym-editor"></div>`;
+  editor.innerHTML = `<div style="font-weight:600;margin-bottom:8px;color:#fff;">Symbology: ${(entry && entry.name) ? escapeHtml(entry.name) : escapeHtml(id)}</div><div id="sym-editor-${id}" class="sym-editor"></div>`;
   const editorBody = editor.querySelector(`#sym-editor-${id}`);
   let controls = '';
   if (geometryType === 'Point') {
@@ -3273,12 +3273,12 @@ function initializeNexaMapApp() {
     const center = map.getCenter();
     const zoom = map.getZoom();
     const bounds = map.getBounds();
-    const printMap = L.map(printMapEl, { zoomControl: false, attributionControl: false });
+    const printMap = L.map(printMapEl, { zoomControl: false });
     printMap.setView(center, zoom);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
     }).addTo(printMap);
 
     layers

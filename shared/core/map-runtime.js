@@ -57,6 +57,9 @@
       // One canvas instead of an SVG element per feature: moving a map with
       // 10,000 points took several seconds with SVG.
       const nextMap = L.map('map', { center: [0, 0], zoom: 2, preferCanvas: true });
+      // The attribute panel covers the bottom corners, and map providers require
+      // their attribution to be visible.
+      nextMap.attributionControl.setPosition('topright');
       setMap(nextMap);
       window.map = nextMap;
       setBasemap(getCurrentBasemapId(), { silent: true, markDirty: false });

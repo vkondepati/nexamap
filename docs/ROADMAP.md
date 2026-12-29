@@ -18,9 +18,6 @@ full list and known limitations.
 - Fix issues reported against the beta.
 - Code-sign the Windows and macOS installers.
 - Save edited shapefile layers back to shapefiles.
-- Performance baseline for large datasets (see
-  [starter issues](OPEN_SOURCE_ISSUES.md)).
-- User guide screenshots and a short getting-started walkthrough.
 
 ## After 1.0: more data
 

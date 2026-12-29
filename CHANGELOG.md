@@ -7,6 +7,19 @@ behaviour and file formats between releases.
 
 ## [Unreleased]
 
+### Added
+
+- A [getting-started guide](docs/GETTING_STARTED.md) with screenshots, a
+  [performance baseline](docs/PERFORMANCE_BASELINE.md) and a
+  [privacy statement](docs/PRIVACY.md).
+- The release build can sign the Windows and macOS installers; see
+  [docs/CODE_SIGNING.md](docs/CODE_SIGNING.md).
+
+### Fixed
+
+- The map's attribution was hidden behind the attribute panel and missing from
+  PDF exports. The map assistant button no longer covers the panel's buttons.
+
 ## [0.9.0-beta.2] - 2026-12-29
 
 ### Changed

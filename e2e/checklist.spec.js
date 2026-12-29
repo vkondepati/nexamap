@@ -36,6 +36,9 @@ const activeSymbology = (page) => page.evaluate(() => layerSym[activeLayerId]);
 
 test('starts and draws the basemap', async ({ app }) => {
   await expect(app.page.locator('#project-title-name')).toHaveText('(unsaved)');
+  // Map providers require this. A click only works if nothing covers it.
+  await app.page.locator('#map .leaflet-control-attribution', { hasText: 'OpenStreetMap' }).click({ trial: true });
+  await app.page.click('#close-attr-btn', { trial: true });
   await expect.poll(() => app.page.locator('img.leaflet-tile-loaded').evaluateAll(
     (tiles) => tiles.filter((tile) => tile.naturalWidth > 0).length,
   ), { timeout: 20000 }).toBeGreaterThan(0);
@@ -208,6 +211,7 @@ test('prints the map with a north arrow and scale bar', async ({ app }) => {
     await expect(page.locator('#pdf-print-layout .print-north')).toHaveText('N ↑');
     await expect(page.locator('#pdf-print-map .leaflet-control-scale')).toBeVisible();
     await expect(page.locator('#pdf-print-map path.leaflet-interactive')).toHaveCount(3);
+    await expect(page.locator('#pdf-print-map .leaflet-control-attribution')).toContainText('OpenStreetMap');
   });
 });
 

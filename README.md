@@ -13,6 +13,10 @@ analysis, and save the whole workspace as a project.
 > behaviour may change before 1.0. See [CHANGELOG.md](CHANGELOG.md) for what
 > the current release includes and its known limitations.
 
+![NexaMap showing a map with a layer of cities](docs/images/map.png)
+
+New here? Start with the [getting-started guide](docs/GETTING_STARTED.md).
+
 ## Features
 
 - **Data sources**: GeoJSON; shapefiles (zipped, or `.shp` with sidecar files);
@@ -42,6 +46,13 @@ Installers for Windows, macOS and Linux are attached to each
 [GitHub release](https://github.com/vkondepati/nexamap/releases). They are not
 code-signed yet; the [installation guide](docs/INSTALLATION.md) explains how
 to open them.
+
+### Code signing policy
+
+NexaMap plans to sign its Windows installers through the SignPath Foundation.
+The policy, the people responsible and the current status are in
+[docs/CODE_SIGNING.md](docs/CODE_SIGNING.md). What NexaMap sends to other
+systems is in [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## Run from source
 
@@ -85,11 +96,15 @@ npm run e2e     # runs the desktop and web apps; first: npx playwright install c
 
 | Document | Purpose |
 | --- | --- |
+| [GETTING_STARTED.md](docs/GETTING_STARTED.md) | A first map in a few minutes |
 | [INSTALLATION.md](docs/INSTALLATION.md) | Install, run from source, build installers |
 | [USAGE.md](docs/USAGE.md) | Using the app |
 | [EDITING.md](docs/EDITING.md) | Editing features and attributes |
 | [SUPPORTED_FORMATS.md](docs/SUPPORTED_FORMATS.md) | Data formats and coordinate systems |
 | [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deploying the web app and API |
+| [PERFORMANCE_BASELINE.md](docs/PERFORMANCE_BASELINE.md) | Speed with large layers |
+| [PRIVACY.md](docs/PRIVACY.md) | What NexaMap sends to other systems |
+| [CODE_SIGNING.md](docs/CODE_SIGNING.md) | Code signing policy and setup |
 | [RELEASE_PIPELINE.md](docs/RELEASE_PIPELINE.md) | How releases are built |
 | [RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) | Testing a release candidate before tagging |
 | [ROADMAP.md](docs/ROADMAP.md) | What is planned |

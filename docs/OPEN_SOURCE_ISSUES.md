@@ -13,48 +13,6 @@ Maintainers can copy each issue into GitHub and add labels/milestones as needed.
 
 ## P0 (toward 1.0)
 
-### Issue 1: Build a release-candidate QA matrix
-
-**Roadmap tie-in**: Release candidate testing
-
-**Problem**
-There is no standardized RC test matrix across Windows, macOS, and Linux.
-
-**Scope**
-- Create a manual/automated test checklist for install, startup, layer loading, editing, and export.
-- Add platform-specific notes and known limitations.
-- Store matrix in `docs/` and link from `CONTRIBUTING.md`.
-
-**Acceptance criteria**
-- QA matrix exists and is reproducible by non-maintainers.
-- At least one completed sample run is documented.
-
-**Suggested labels**
-`help wanted`, `quality`, `release`
-
----
-
-### Issue 2: Baseline performance benchmark for large datasets
-
-**Roadmap tie-in**: Performance optimization for large datasets
-
-**Problem**
-Performance goals are listed in the roadmap but not measured consistently.
-
-**Scope**
-- Define benchmark datasets (small/medium/large).
-- Record baseline timings for load, pan/zoom responsiveness, and layer toggling.
-- Add a `docs/PERFORMANCE_BASELINE.md` with reproducible steps.
-
-**Acceptance criteria**
-- Baseline metrics are committed and repeatable.
-- At least one bottleneck is identified with follow-up suggestions.
-
-**Suggested labels**
-`performance`, `help wanted`
-
----
-
 ### Issue 3: Decide on and document extension interfaces
 
 **Roadmap tie-in**: Plugin interface

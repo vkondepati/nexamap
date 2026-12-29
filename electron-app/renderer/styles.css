@@ -248,7 +248,7 @@ body[data-auth-mode="login"] #auth-name-row{display:none}
 .map-chat-fab{
   position:fixed;
   right:20px;
-  bottom:20px;
+  bottom:62px;
   z-index:1400;
   width:46px;
   height:46px;
@@ -265,7 +265,7 @@ body[data-auth-mode="login"] #auth-name-row{display:none}
 .map-chat-panel{
   position:fixed;
   right:20px;
-  bottom:76px;
+  bottom:118px;
   width:min(360px, calc(100vw - 24px));
   max-height:min(520px, calc(100vh - 110px));
   display:none;

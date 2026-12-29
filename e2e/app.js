@@ -24,7 +24,7 @@ async function openDesktop(dir) {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [chosen] });
   }, filePath);
   // `save` runs the action and resolves to the file the user chose.
-  const save = async (name, action) => {
+  const save = async (name, action, timeout = 10000) => {
     const filePath = path.join(dir, name);
     await electronApp.evaluate(({ dialog }, chosen) => {
       dialog.showSaveDialog = async (...params) => {
@@ -33,7 +33,7 @@ async function openDesktop(dir) {
       };
     }, filePath);
     await action();
-    await expect.poll(() => fs.existsSync(filePath)).toBe(true);
+    await expect.poll(() => fs.existsSync(filePath), { timeout }).toBe(true);
     const options = await electronApp.evaluate(({ dialog }) => dialog.lastSaveOptions);
     return { filePath, suggestedName: path.basename(options.defaultPath) };
   };
@@ -55,7 +55,10 @@ async function openDesktop(dir) {
       return openedFile;
     },
     print: async (action) => {
-      const { filePath } = await save('map.pdf', action);
+      // Machines without a graphics card can take much longer to draw the PDF.
+      const started = Date.now();
+      const { filePath } = await save('map.pdf', action, 90000);
+      console.log(`PDF saved in ${((Date.now() - started) / 1000).toFixed(1)} s`);
       await expect.poll(() => fs.statSync(filePath).size).toBeGreaterThan(5000);
       expect(fs.readFileSync(filePath).subarray(0, 5).toString()).toBe('%PDF-');
     },

@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "e2e": "playwright test",
     "desktop:pack": "npm run pack --prefix electron-app",
-    "desktop:dist": "npm run dist --prefix electron-app"
+    "desktop:dist": "npm run dist --prefix electron-app",
+    "benchmark": "node scripts/benchmark.js"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

@@ -34,6 +34,17 @@ for (const file of ['cities-wgs84.geojson', 'cities-lambert93.geojson', 'cities-
   });
 }
 
+test('opens a layer with 10,000 features', async ({ app }) => {
+  const features = Array.from({ length: 10000 }, (_, id) => ({
+    type: 'Feature',
+    properties: { id },
+    geometry: { type: 'Point', coordinates: [(id % 100) / 10, 40 + Math.floor(id / 100) / 10] },
+  }));
+  fs.writeFileSync(app.sample('large.geojson'), JSON.stringify({ type: 'FeatureCollection', features }));
+  await app.openFile('large.geojson');
+  await expect(app.page.locator('#attr-tbody tr')).toHaveCount(10000);
+});
+
 test('opens a .shp with its sidecar files', async ({ app }) => {
   const dir = path.dirname(app.sample('x'));
   // bsdtar (Windows, macOS) reads zip files; GNU tar on Linux does not.

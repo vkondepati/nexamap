@@ -1000,13 +1000,25 @@ function featuresAreEquivalent(a, b) {
     && JSON.stringify(a.properties || {}) === JSON.stringify(b.properties || {});
 }
 
+// Returns a function that tells whether a feature is selected. Looking features
+// up, instead of comparing each with every other, keeps large layers fast.
+function createSelectedFeatureLookup(layerId) {
+  const selected = (layerId && typeof getSelectedFeaturesForAttributeLayer === 'function'
+    && getSelectedFeaturesForAttributeLayer(layerId)) || [];
+  if (!selected.length) return () => false;
+  // Same rule as featuresAreEquivalent.
+  const toKey = (feature) => JSON.stringify([feature.geometry || null, feature.properties || {}]);
+  const features = new Set(selected);
+  const keys = new Set(selected.filter(Boolean).map(toKey));
+  return (feature) => features.has(feature) || (!!feature && keys.has(toKey(feature)));
+}
+
 function getFilteredAttributeFeatureRows(entry) {
   if (!entry || !entry.geojson || !Array.isArray(entry.geojson.features)) return [];
   const rows = entry.geojson.features.map((feature, index) => ({ feature, index }));
   if (!attributesShowSelectedOnly || !entry.id || typeof getSelectedFeaturesForAttributeLayer !== 'function') return rows;
-  const selectedFeatures = getSelectedFeaturesForAttributeLayer(entry.id) || [];
-  if (!selectedFeatures.length) return [];
-  return rows.filter(({ feature }) => selectedFeatures.some((selected) => featuresAreEquivalent(feature, selected)));
+  const isFeatureSelected = createSelectedFeatureLookup(entry.id);
+  return rows.filter(({ feature }) => isFeatureSelected(feature));
 }
 
 function getFeatureLayerByFeatureIndex(entry, featureIndex) {
@@ -1067,11 +1079,11 @@ function renderAttributeTable(entry) {
   thead.appendChild(headerRow);
 
   // rows
+  const isFeatureSelected = createSelectedFeatureLookup(entry.id);
   rows.forEach(({ feature: f, index }, rowIndex) => {
     const tr = document.createElement('tr');
     tr.dataset.featureIndex = String(index);
-    const isSelected = !!getFeatureLayerByFeatureIndex(entry, index) && !!getSelectedFeaturesForAttributeLayer
-      && (getSelectedFeaturesForAttributeLayer(entry.id) || []).some((selected) => featuresAreEquivalent(selected, f));
+    const isSelected = isFeatureSelected(f);
     tr.classList.toggle('attr-row-selected', isSelected);
     const selectTd = document.createElement('td');
     selectTd.className = 'attr-row-selector';

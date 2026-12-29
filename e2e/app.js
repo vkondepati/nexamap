@@ -98,16 +98,18 @@ async function openWeb(dir, page) {
 
 const test = base.extend({
   target: ['desktop', { option: true }],
-  app: async ({ target, browser, contextOptions, baseURL, viewport }, use, testInfo) => {
+  app: async ({ target, playwright, contextOptions, baseURL, viewport }, use, testInfo) => {
     const dir = testInfo.outputPath('files');
     fs.mkdirSync(dir, { recursive: true });
     fs.cpSync(path.join(ROOT, 'samples'), dir, { recursive: true });
-    let context = null;
+    let browser = null;
     let app;
     if (target === 'desktop') {
       app = await openDesktop(dir);
     } else {
-      context = await browser.newContext({ ...contextOptions, baseURL, viewport, acceptDownloads: true });
+      // Not the built-in browser fixture: desktop runs would need Chromium too.
+      browser = await playwright.chromium.launch();
+      const context = await browser.newContext({ ...contextOptions, baseURL, viewport, acceptDownloads: true });
       app = await openWeb(dir, await context.newPage());
     }
     app.sample = (name) => path.join(dir, name);
@@ -136,7 +138,7 @@ const test = base.extend({
     };
     await use(app);
     await app.close();
-    if (context) await context.close();
+    if (browser) await browser.close();
     expect(errors, 'uncaught errors in the page').toEqual([]);
   },
 });

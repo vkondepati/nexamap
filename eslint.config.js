@@ -20,7 +20,7 @@ module.exports = [
   },
   {
     // Test code that runs inside the app's page.
-    files: ['e2e/**/*.js'],
+    files: ['e2e/**/*.js', 'scripts/benchmark.js'],
     languageOptions: {
       globals: { ...node, ...browser, map: 'readonly', layers: 'readonly', layerSym: 'readonly', activeLayerId: 'readonly' },
     },

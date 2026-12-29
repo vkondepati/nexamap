@@ -29,7 +29,8 @@ person, and so do the Linux `.AppImage` and Intel Macs.
 
 Copy the files in [`samples/`](../samples) to a scratch folder first, because
 saving edits overwrites the GeoJSON file that was opened. Run each check on Windows, macOS,
-Linux and the web app, and tick a box only when the check passes there. Leave
+Linux and the web app, and tick a box only when the check passes there. Test macOS by hand:
+its automatic checks do not hold up a release. Leave
 a box empty and add a note if a check could not be run.
 
 | Check | Win | macOS | Linux | Web | How |

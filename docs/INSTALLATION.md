@@ -107,7 +107,7 @@ Download the artifact for your platform from the GitHub Release and install it n
 The installers are not code-signed yet:
 
 - Windows SmartScreen may show "Windows protected your PC": choose **More info** → **Run anyway**.
-- macOS Gatekeeper blocks unsigned apps: right-click the app → **Open**, or allow it in **System Settings → Privacy & Security**.
+- macOS blocks apps that are not notarized: try to open NexaMap once, then choose **Open Anyway** in **System Settings → Privacy & Security**.
 
 ## Troubleshooting
 

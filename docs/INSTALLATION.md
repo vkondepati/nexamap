@@ -8,7 +8,7 @@ NexaMap currently ships in two local development targets:
 ## System Requirements
 
 - Windows 10+, macOS 12+, or Ubuntu 20.04+
-- Node.js 22.x (20.12 or later works)
+- Node.js 22.13 or later
 - npm 10+
 - Git
 

@@ -94,7 +94,9 @@ editing session (see [EDITING.md](EDITING.md)). From the table you can:
 A project saves the whole workspace: layers (with their data), symbology,
 labels, draw order, basemap and map position. Use the File menu (desktop) or
 Project menu (web) to create, open, save or close projects. Desktop projects
-are `.prj` files; the web app downloads and uploads them.
+are `.nexamap` files; the web app downloads and uploads them. Projects saved by
+0.9.0-beta.1 have the extension `.prj`: they still open, and saving one creates
+a `.nexamap` file next to it.
 
 ## Printing and PDF export
 

@@ -1122,50 +1122,6 @@ function renderAttributeTable(entry) {
   document.getElementById('attribute-table').style.display = 'block';
 }
 
-async function applyAttributeEdits(options = {}) {
-  const { targetLayerId = null, suppressAlerts = false } = options;
-  const entry = targetLayerId
-    ? layers.find((layerEntry) => layerEntry.id === targetLayerId)
-    : (pendingAttributeLayerId ? layers.find((layerEntry) => layerEntry.id === pendingAttributeLayerId) : getActiveLayerEntry());
-  if (!entry || !entry.geojson || !Array.isArray(entry.geojson.features)) return false;
-  if (!isEditingLayer(entry.id)) {
-    if (!suppressAlerts) alert('Start editing for the active layer before updating attributes.');
-    return false;
-  }
-  if (!pendingAttributeEdits || pendingAttributeLayerId !== entry.id) return true;
-
-  const beforeSnapshot = cloneGeoJSON(entry.geojson);
-  const tbody = document.getElementById('attr-tbody');
-  const rows = Array.from(tbody.querySelectorAll('tr'));
-  let changed = false;
-  rows.forEach((tr) => {
-    const index = Number(tr.dataset.featureIndex);
-    if (!Number.isFinite(index) || !entry.geojson.features[index]) return;
-    const tds = Array.from(tr.querySelectorAll('td')).slice(1);
-    tds.forEach((td) => {
-      if (td.dataset.dirty !== '1') return;
-      const key = td.dataset.key;
-      const val = td.textContent;
-      if (!entry.geojson.features[index].properties) entry.geojson.features[index].properties = {};
-      // Attempt to parse JSON values (numbers, objects), fallback to string
-      let parsed = val;
-      try { parsed = JSON.parse(val); } catch (e) { parsed = val; }
-      entry.geojson.features[index].properties[key] = parsed;
-      changed = true;
-    });
-  });
-
-  if (!changed) return true;
-  pushUndoSnapshot(entry.id, beforeSnapshot);
-  markLayerDirty(entry.id, true);
-  markProjectDirty(true);
-  pendingAttributeEdits = false;
-  pendingAttributeLayerId = null;
-  refreshAttributesForEntry(entry);
-  if (!suppressAlerts) alert('Attribute edits applied.');
-  return true;
-}
-
 function csvEscape(value) {
   const text = value === undefined || value === null ? '' : String(value);
   return `"${text.replace(/"/g, '""')}"`;
@@ -3841,6 +3797,50 @@ function initializeNexaMapApp() {
     const activated = activateEditingSessionForEntry(entry);
     if (!activated) return;
     openAttributesPanelForEntry(entry);
+  }
+
+  async function applyAttributeEdits(options = {}) {
+    const { targetLayerId = null, suppressAlerts = false } = options;
+    const entry = targetLayerId
+      ? layers.find((layerEntry) => layerEntry.id === targetLayerId)
+      : (pendingAttributeLayerId ? layers.find((layerEntry) => layerEntry.id === pendingAttributeLayerId) : getActiveLayerEntry());
+    if (!entry || !entry.geojson || !Array.isArray(entry.geojson.features)) return false;
+    if (!isEditingLayer(entry.id)) {
+      if (!suppressAlerts) alert('Start editing for the active layer before updating attributes.');
+      return false;
+    }
+    if (!pendingAttributeEdits || pendingAttributeLayerId !== entry.id) return true;
+
+    const beforeSnapshot = cloneGeoJSON(entry.geojson);
+    const tbody = document.getElementById('attr-tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    let changed = false;
+    rows.forEach((tr) => {
+      const index = Number(tr.dataset.featureIndex);
+      if (!Number.isFinite(index) || !entry.geojson.features[index]) return;
+      const tds = Array.from(tr.querySelectorAll('td')).slice(1);
+      tds.forEach((td) => {
+        if (td.dataset.dirty !== '1') return;
+        const key = td.dataset.key;
+        const val = td.textContent;
+        if (!entry.geojson.features[index].properties) entry.geojson.features[index].properties = {};
+        // Attempt to parse JSON values (numbers, objects), fallback to string
+        let parsed = val;
+        try { parsed = JSON.parse(val); } catch (e) { parsed = val; }
+        entry.geojson.features[index].properties[key] = parsed;
+        changed = true;
+      });
+    });
+
+    if (!changed) return true;
+    pushUndoSnapshot(entry.id, beforeSnapshot);
+    markLayerDirty(entry.id, true);
+    markProjectDirty(true);
+    pendingAttributeEdits = false;
+    pendingAttributeLayerId = null;
+    refreshAttributesForEntry(entry);
+    if (!suppressAlerts) alert('Attribute edits applied.');
+    return true;
   }
 
   async function saveEditingLayerEdits(layerId) {

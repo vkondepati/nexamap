@@ -1929,7 +1929,7 @@ function initializeNexaMapApp() {
         : { basemapId: currentBasemapId };
       return {
         type: 'NexaMapProject',
-        version: 1,
+        version: window.NexaMapCore.projectIo.PROJECT_VERSION,
         savedAt: new Date().toISOString(),
         map: mapState,
         activeLayerId,
@@ -2041,7 +2041,7 @@ function initializeNexaMapApp() {
 
     async function loadProjectFromContent(content, sourcePath) {
       try {
-        const projectData = JSON.parse(content);
+        const projectData = window.NexaMapCore.projectIo.parseProject(content);
         const ok = await loadProjectState(projectData, sourcePath);
         if (!ok) return false;
         return true;
@@ -2064,38 +2064,30 @@ function initializeNexaMapApp() {
     }
 
     async function saveProjectToFile() {
+      // Projects opened from the old .prj format are saved as a new .nexamap
+      // file; the original is left as it was.
+      if (!window.NexaMapCore.projectIo.isProjectPath(currentProjectPath)) {
+        await saveProjectAsToFile();
+        return;
+      }
       const projectData = buildProjectState();
-      const projectName = getFileBaseName(currentProjectPath || 'project');
-      const defaultName = `${projectName}.prj`;
       const content = JSON.stringify(projectData, null, 2);
-      if (currentProjectPath) {
-        const writeRes = await appPlatform.writeProject(currentProjectPath, content);
-        if (!writeRes || !writeRes.ok) {
-          alert('Save project failed: ' + (writeRes && writeRes.error ? writeRes.error : 'Unknown error'));
-          return;
-        }
-        projectDirty = false;
-        updateProjectTitle();
+      const writeRes = await appPlatform.writeProject(currentProjectPath, content);
+      if (!writeRes || !writeRes.ok) {
+        alert('Save project failed: ' + (writeRes && writeRes.error ? writeRes.error : 'Unknown error'));
         return;
       }
-
-      const res = await appPlatform.saveProject(defaultName, content, currentProjectPath || undefined);
-      if (!res || res.canceled) return;
-      if (res.error) {
-        alert('Save project failed: ' + res.error);
-        return;
-      }
-      currentProjectPath = res.path;
       projectDirty = false;
       updateProjectTitle();
     }
 
     async function saveProjectAsToFile() {
       const projectData = buildProjectState();
-      const projectName = getFileBaseName(currentProjectPath || 'project');
-      const defaultName = `${projectName}.prj`;
+      const { toProjectPath } = window.NexaMapCore.projectIo;
+      const defaultName = toProjectPath(getFileBaseName(currentProjectPath || 'project'));
       const content = JSON.stringify(projectData, null, 2);
-      const res = await appPlatform.saveProject(defaultName, content, currentProjectPath || undefined);
+      const preferredPath = currentProjectPath ? toProjectPath(currentProjectPath) : undefined;
+      const res = await appPlatform.saveProject(defaultName, content, preferredPath);
       if (!res || res.canceled) return;
       if (res.error) {
         alert('Save project failed: ' + res.error);
@@ -4098,7 +4090,8 @@ function initializeNexaMapApp() {
     markLayerDirty(entry.id, true);
     markProjectDirty(true);
     refreshAttributesForEntry(entry);
-    if (currentProjectPath) await saveProjectToFile();
+    // Do not interrupt drawing with a save dialog for a .prj project.
+    if (window.NexaMapCore.projectIo.isProjectPath(currentProjectPath)) await saveProjectToFile();
     return true;
   }
 

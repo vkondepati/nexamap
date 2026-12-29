@@ -63,6 +63,15 @@
         ]
       }
     ],
+    "fileAssociations": [
+      {
+        "ext": "nexamap",
+        "name": "NexaMap Project",
+        "description": "NexaMap project",
+        "mimeType": "application/x-nexamap-project",
+        "role": "Editor"
+      }
+    ],
     "win": {
       "target": [
         "nsis"

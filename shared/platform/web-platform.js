@@ -90,7 +90,7 @@
   }
 
   async function openProject() {
-    const files = await pickFiles({ accept: '.prj,.json', multiple: false });
+    const files = await pickFiles({ accept: '.nexamap,.prj,.json', multiple: false });
     if (!files.length) return { canceled: true };
     const file = files[0];
     return {
@@ -101,11 +101,11 @@
   }
 
   async function saveProject(defaultName, content) {
-    return blobDownload(defaultName || 'project.prj', content, 'application/json');
+    return blobDownload(defaultName || 'project.nexamap', content, 'application/json');
   }
 
   async function writeProject(filePath, content) {
-    return blobDownload(filePath || 'project.prj', content, 'application/json');
+    return blobDownload(filePath || 'project.nexamap', content, 'application/json');
   }
 
   async function readProject() {

@@ -16,13 +16,14 @@
       if (!titleEl) return;
       const currentProjectPath = getCurrentProjectPath();
       const projectDirty = getProjectDirty();
+      const extension = (/\.[^./\\]+$/.exec(currentProjectPath || '') || [''])[0];
       if (!currentProjectPath) {
         titleEl.textContent = projectDirty ? '(unsaved*)' : '(unsaved)';
         return;
       }
       titleEl.textContent = projectDirty
-        ? `(${getFileBaseName(currentProjectPath)}.prj*)`
-        : `(${getFileBaseName(currentProjectPath)}.prj)`;
+        ? `(${getFileBaseName(currentProjectPath)}${extension}*)`
+        : `(${getFileBaseName(currentProjectPath)}${extension})`;
     }
 
     function markProjectDirty(isDirty = true) {

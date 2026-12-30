@@ -1,6 +1,6 @@
 # User Guide
 
-This guide describes NexaMap 0.9 (beta). The desktop and web apps share the
+This guide describes NexaMap 1.0. The desktop and web apps share the
 same interface; differences are noted where they apply.
 
 ## The window

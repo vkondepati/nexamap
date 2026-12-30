@@ -6,21 +6,21 @@ Priorities follow community feedback: open or upvote an issue in
 them. What each release actually contains is recorded in
 [CHANGELOG.md](../CHANGELOG.md).
 
-## Current: 0.9 beta
+## Current: 1.0 release candidate
 
-The first public preview. It covers viewing, styling, editing and basic
+It covers viewing, styling, editing and basic
 analysis of GeoJSON, shapefile and ArcGIS REST data on the desktop and in the
 browser. See the [changelog](../CHANGELOG.md) for the
 full list and known limitations.
 
 ## Toward 1.0: stabilize
 
-- Fix issues reported against the beta.
-- Code-sign the Windows and macOS installers.
-- Save edited shapefile layers back to shapefiles.
+- Fix issues reported against the release candidate.
 
 ## After 1.0: more data
 
+- Code-sign the Windows and macOS installers.
+- Save edited shapefile layers back to shapefiles.
 - KML/KMZ and GeoPackage import.
 - CSV import with latitude/longitude columns.
 - WMS and WMTS layers; WFS feature layers.

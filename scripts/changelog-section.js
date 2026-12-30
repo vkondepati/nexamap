@@ -20,4 +20,7 @@ let end = lines.findIndex((line, i) => i > start && /^## \[/.test(line));
 if (end === -1) end = lines.length;
 // Link references such as "[0.9.0]: https://..." at the end belong to the whole file.
 const section = lines.slice(start + 1, end).filter((line) => !/^\[[^\]]+\]:\s/.test(line));
-process.stdout.write(`${section.join('\n').trim()}\n`);
+// Relative links do not work on a release page.
+const files = `https://github.com/vkondepati/nexamap/blob/v${version}/`;
+const notes = section.join('\n').trim().replace(/\]\((?!https?:|#)/g, `](${files}`);
+process.stdout.write(`${notes}\n`);

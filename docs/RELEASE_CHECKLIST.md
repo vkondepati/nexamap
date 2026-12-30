@@ -11,7 +11,7 @@ page covers what to check by hand.
 - [ ] `CHANGELOG.md` has a section for the version, dated with the day you will tag.
 - [ ] The docs in the README's documentation list describe what the build does, with nothing missing and nothing extra.
 - [ ] `npm test`, `npm run lint` and `npm run e2e` pass locally.
-- [ ] For a final version, the signing settings in [CODE_SIGNING.md](CODE_SIGNING.md) are in place. The build refuses to publish an unsigned final version.
+- [ ] The release notes say whether the installers are signed (see [CODE_SIGNING.md](CODE_SIGNING.md)).
 
 ## 2. Build the candidate
 

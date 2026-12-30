@@ -65,5 +65,4 @@ settings empty.
 - With no signing settings, it builds unsigned installers, as before.
 - With them, it signs (and on macOS notarizes) the installers and then checks
   the signatures before anything is published.
-- A final version such as `v1.0.0` is **not published** unless the Windows and
-  macOS installers are signed. Pre-releases may be unsigned.
+- Without them, the release notes must say that the installers are unsigned.

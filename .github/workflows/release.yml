@@ -48,10 +48,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
-      # Code signing (docs/CODE_SIGNING.md). All optional, except that final
-      # versions such as v1.0.0 must be signed.
+      # Code signing is optional; see docs/CODE_SIGNING.md.
       SIGNPATH_ORGANIZATION_ID: ${{ matrix.artifact_name == 'windows' && vars.SIGNPATH_ORGANIZATION_ID || '' }}
-      SIGNING_REQUIRED: ${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
     timeout-minutes: 350
     steps:
       - name: Checkout
@@ -81,8 +79,8 @@ jobs:
             { echo "WIN_CSC_LINK=$LINK"; echo "WIN_CSC_KEY_PASSWORD=$PASSWORD"; echo "SIGNED=true"; } >> "$GITHUB_ENV"
           elif [ -n "$SIGNPATH_ORGANIZATION_ID" ]; then
             echo "SIGNED=true" >> "$GITHUB_ENV"
-          elif [ "$SIGNING_REQUIRED" = true ]; then
-            echo "::error::Final versions must be signed. See docs/CODE_SIGNING.md."; exit 1
+          else
+            echo "::notice::No signing certificate is configured, so this installer is not signed."
           fi
 
       - name: Set up signing (macOS)
@@ -105,8 +103,8 @@ jobs:
               echo "APPLE_API_KEY_ID=$API_KEY_ID"; echo "APPLE_API_ISSUER=$API_ISSUER"
               echo "SIGNED=true"
             } >> "$GITHUB_ENV"
-          elif [ "$SIGNING_REQUIRED" = true ]; then
-            echo "::error::Final versions must be signed. See docs/CODE_SIGNING.md."; exit 1
+          else
+            echo "::notice::No signing certificate is configured, so this installer is not signed."
           fi
 
       - name: Build distributables

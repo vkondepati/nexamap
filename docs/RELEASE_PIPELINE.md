@@ -42,6 +42,6 @@ git push origin v0.9.0-beta.1
 
 ## Notes
 
-- Windows and macOS installers are signed when the signing settings in [CODE_SIGNING.md](CODE_SIGNING.md) are configured. Final versions (tags without a suffix) are only published if they are signed; pre-releases may be unsigned.
+- Windows and macOS installers are signed when the signing settings in [CODE_SIGNING.md](CODE_SIGNING.md) are configured. Otherwise they are published unsigned, and the release notes must say so.
 - Packaging settings (app id, icons, targets) live in the `build` section of `electron-app/package.json`. The icon is `electron-app/build/icon.png`; regenerate it from `resources/icons/nexamap-icon.svg` with `npm run icon --prefix electron-app`.
 - The workflow currently publishes build artifacts and GitHub Releases; store/distribute installers from Release assets.

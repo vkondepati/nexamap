@@ -7,6 +7,19 @@ behaviour and file formats between releases.
 
 ## [Unreleased]
 
+## [1.0.0-rc.1] - 2026-12-30
+
+Release candidate for 1.0. Please try it and
+[report problems](https://github.com/vkondepati/nexamap/issues).
+
+**The Windows and macOS installers are not signed**, so both systems show a
+warning the first time. The
+[installation guide](https://github.com/vkondepati/nexamap/blob/main/docs/INSTALLATION.md)
+explains how to open them.
+
+Not covered by the automated tests: the Linux AppImage, Google and LinkedIn
+sign-in, and the map assistant.
+
 ### Added
 
 - A [getting-started guide](docs/GETTING_STARTED.md) with screenshots, a
@@ -19,6 +32,14 @@ behaviour and file formats between releases.
 
 - The map's attribution was hidden behind the attribute panel and missing from
   PDF exports. The map assistant button no longer covers the panel's buttons.
+
+### Known limitations
+
+- Not supported yet: KML/KMZ, GeoPackage, CSV point import, WMS/WFS/WMTS,
+  raster data, intersection/union overlays, data warehouse connections in the
+  app.
+- Only GeoJSON layers can be saved in place; edits to shapefile layers are
+  saved as a new GeoJSON file.
 
 ## [0.9.0-beta.2] - 2026-12-29
 
@@ -118,6 +139,7 @@ First public preview of NexaMap, an open-source GIS viewer for the desktop
 - Web app: sessions are kept in server memory (sign in again after a
   restart) and accounts are stored in a JSON file.
 
-[Unreleased]: https://github.com/vkondepati/nexamap/compare/v0.9.0-beta.2...HEAD
+[Unreleased]: https://github.com/vkondepati/nexamap/compare/v1.0.0-rc.1...HEAD
+[1.0.0-rc.1]: https://github.com/vkondepati/nexamap/compare/v0.9.0-beta.2...v1.0.0-rc.1
 [0.9.0-beta.2]: https://github.com/vkondepati/nexamap/compare/v0.9.0-beta.1...v0.9.0-beta.2
 [0.9.0-beta.1]: https://github.com/vkondepati/nexamap/releases/tag/v0.9.0-beta.1

@@ -9,8 +9,8 @@ and the browser. Open GeoJSON files, shapefiles and ArcGIS REST layers, style
 and label them, edit features and attributes, run buffer and select-by-location
 analysis, and save the whole workspace as a project.
 
-> **Status: beta (0.9).** NexaMap is usable but young. File formats and
-> behaviour may change before 1.0. See [CHANGELOG.md](CHANGELOG.md) for what
+> **Status: 1.0 release candidate.** NexaMap is usable but young. Please
+> report problems before the final release. See [CHANGELOG.md](CHANGELOG.md) for what
 > the current release includes and its known limitations.
 
 ![NexaMap showing a map with a layer of cities](docs/images/map.png)

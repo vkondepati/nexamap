@@ -10,8 +10,9 @@ small sample file.
 **Windows says "Windows protected your PC".** The installer is not
 code-signed yet. Choose **More info → Run anyway**.
 
-**macOS says the app cannot be opened.** Right-click the app and choose
-**Open**, or allow it in **System Settings → Privacy & Security**.
+**macOS says the app cannot be opened.** The app is not notarized
+yet. Try to open it once, then choose **Open Anyway** in **System Settings →
+Privacy & Security**.
 
 **Running from source opens nothing (VS Code terminal).** VS Code sets
 `ELECTRON_RUN_AS_NODE`, which stops Electron from opening a window. Start the

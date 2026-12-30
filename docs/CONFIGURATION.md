@@ -1,6 +1,6 @@
 # Configuration
 
-NexaMap 0.9 has no preferences screen or configuration files of its own.
+NexaMap 1.0 has no preferences screen or configuration files of its own.
 The few settings it has are environment variables.
 
 ## Desktop app

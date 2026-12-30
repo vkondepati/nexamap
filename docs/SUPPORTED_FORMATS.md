@@ -1,6 +1,6 @@
 # Supported Formats
 
-What NexaMap 0.9 (beta) can read and write. Formats not listed here are not
+What NexaMap 1.0 can read and write. Formats not listed here are not
 supported yet; see the [roadmap](ROADMAP.md).
 
 ## Data
